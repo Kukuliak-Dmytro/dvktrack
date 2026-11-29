@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
         data: {
           sessionId: currentSessionId,
           role: "user",
-          content: latestUserText || "Аналіз фотографії страви",
+          content: latestUserText || "",
           imageUrl: storedImageUrl,
         },
       });
@@ -126,9 +126,11 @@ export async function POST(req: NextRequest) {
       const lastUserIndex = modelMessages.findLastIndex((m) => m.role === "user");
       if (lastUserIndex !== -1 && modelMessages[lastUserIndex].role === "user") {
         const userMsg = modelMessages[lastUserIndex];
-        const existingContent = Array.isArray(userMsg.content)
-          ? userMsg.content
-          : [{ type: "text" as const, text: String(userMsg.content || "") }];
+        const existingContent = (
+          Array.isArray(userMsg.content)
+            ? userMsg.content
+            : [{ type: "text" as const, text: String(userMsg.content || "") }]
+        ).filter((part) => !(part.type === "text" && !part.text.trim()));
 
         const imageParts = allImageDataUrls.map((dataUri) => ({
           type: "image" as const,

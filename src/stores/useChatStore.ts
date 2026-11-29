@@ -51,22 +51,6 @@ function createClientId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function buildOptimisticDisplayText(trimmed: string, imageCount: number): string {
-  if (trimmed) return trimmed;
-  if (imageCount === 1) return "Аналіз фотографії страви";
-  if (imageCount > 1) return `Аналіз ${imageCount} фотографій страв`;
-  return "";
-}
-
-function buildFinalUserText(trimmed: string, uploadedCount: number): string {
-  if (trimmed) return trimmed;
-  if (uploadedCount === 1) return "Проаналізуй це фото страви та запиши її в щоденник.";
-  if (uploadedCount > 1) {
-    return `Проаналізуй ці ${uploadedCount} фото страв та запиши їх у щоденник.`;
-  }
-  return "";
-}
-
 function isAbortError(err: unknown): boolean {
   return err instanceof Error && err.name === "AbortError";
 }
@@ -169,13 +153,13 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
 
     const pendingAttachments = [...attachments];
     const clientId = createClientId("user");
-    const optimisticText = buildOptimisticDisplayText(trimmed, pendingAttachments.length);
+    const userParts = trimmed ? [{ type: "text" as const, text: trimmed }] : [];
     const controller = new AbortController();
 
     const optimisticUserMessage: ChatMessage = {
       id: clientId,
       role: "user",
-      parts: [{ type: "text", text: optimisticText }],
+      parts: userParts,
       metadata: {
         clientId,
         status: pendingAttachments.length > 0 ? "uploading" : "pending",
@@ -222,15 +206,13 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
           if (r.dataUrl) uploadedDataUrls.push(r.dataUrl);
         });
 
-        const finalUserText = buildFinalUserText(trimmed, uploadedUrls.length);
-
         // Reconcile the exact pending user message in-place with permanent URLs
         set((state) => ({
           messages: state.messages.map((msg) =>
             msg.id === clientId
               ? {
                   ...msg,
-                  parts: [{ type: "text", text: finalUserText }],
+                  parts: userParts,
                   metadata: {
                     ...msg.metadata,
                     status: "pending",

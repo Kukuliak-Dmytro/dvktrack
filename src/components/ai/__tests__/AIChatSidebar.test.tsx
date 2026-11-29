@@ -101,6 +101,8 @@ describe("AIChatSidebar image send", () => {
     const imageFile = new File(["fake-image-bytes"], "meal.png", { type: "image/png" });
     fireEvent.change(fileInput, { target: { files: [imageFile] } });
 
+    // Voice input must remain available alongside Send when images are attached
+    expect(screen.getByTitle("Голосовий ввід")).toBeInTheDocument();
     const submitButton = await screen.findByTitle("Надіслати");
     fireEvent.click(submitButton);
 
@@ -110,10 +112,11 @@ describe("AIChatSidebar image send", () => {
       expect(screen.getByText(/Аналізую\.\.\./)).toBeInTheDocument();
     });
 
-    // While the chat response stream is open, there must be ONLY 1 user bubble
+    // While the chat response stream is open, there must be ONLY 1 user bubble and no injected text
     const userBubbles = container.querySelectorAll(".justify-end");
     expect(userBubbles).toHaveLength(1);
     expect(screen.getAllByAltText("Прикріплене фото 1")).toHaveLength(1);
+    expect(screen.queryByText(/Проаналізуй|Аналіз фотографії/i)).not.toBeInTheDocument();
     expect(useChatStore.getState().chatId).toBe("session-123");
     expect(useChatStore.getState().attachments).toHaveLength(0);
 

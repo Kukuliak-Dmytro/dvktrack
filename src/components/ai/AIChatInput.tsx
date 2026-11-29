@@ -396,11 +396,13 @@ export function AIChatInput({
                   ? "Опишіть страву або надішліть фото..."
                   : "«З'їв на обід 200г гречки та 150г філе...»"
               }
-              className="w-full resize-none rounded-xl border border-input bg-background/80 py-2.5 pl-10 pr-12 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring placeholder:text-muted-foreground/70 max-h-40 overflow-y-auto leading-relaxed no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              className={`w-full resize-none rounded-xl border border-input bg-background/80 py-2.5 pl-10 ${
+                !isGenerating && (input.trim().length > 0 || attachments.length > 0) ? "pr-20" : "pr-12"
+              } text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring placeholder:text-muted-foreground/70 max-h-40 overflow-y-auto leading-relaxed no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
             />
 
             <div
-              className={`absolute right-1.5 ${
+              className={`absolute right-1.5 flex items-center gap-1 ${
                 isMultiLine ? "bottom-1.5" : "top-1/2 -translate-y-1/2"
               }`}>
               {isGenerating ? (
@@ -413,30 +415,33 @@ export function AIChatInput({
                   title="Зупинити генерацію">
                   <Square className="h-3 w-3 fill-current" />
                 </Button>
-              ) : input.trim().length > 0 || attachments.length > 0 ? (
-                <Button
-                  type="submit"
-                  size="icon"
-                  disabled={isSubmitting || disabled}
-                  className="h-8 w-8 rounded-lg shadow-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
-                  title="Надіслати">
-                  {isSubmitting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5" />
-                  )}
-                </Button>
               ) : (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={startRecording}
-                  disabled={disabled}
-                  className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all duration-200"
-                  title="Голосовий ввід">
-                  <Mic className="h-4 w-4" />
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={startRecording}
+                    disabled={isSubmitting || disabled}
+                    className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all duration-200"
+                    title="Голосовий ввід">
+                    <Mic className="h-4 w-4" />
+                  </Button>
+                  {(input.trim().length > 0 || attachments.length > 0) && (
+                    <Button
+                      type="submit"
+                      size="icon"
+                      disabled={isSubmitting || disabled}
+                      className="h-8 w-8 rounded-lg shadow-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+                      title="Надіслати">
+                      {isSubmitting ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           </div>
