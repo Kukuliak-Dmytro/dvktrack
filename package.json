@@ -2,6 +2,10 @@
   "name": "nutrition-tracker",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "setup:db": "npx ts-node --project tsconfig.scripts.json scripts/setup-db.ts",
     "db:start": "docker compose up -d || docker-compose up -d",
