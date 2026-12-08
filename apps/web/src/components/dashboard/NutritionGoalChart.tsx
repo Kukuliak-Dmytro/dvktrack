@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useFoodLogSummary } from "@/app/hooks/useFoodLog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ResponsiveContainer,
   LineChart,
@@ -12,7 +11,7 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, isSameMonth } from "date-fns";
 import { uk, enUS } from "date-fns/locale";
 import { Activity, Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -70,6 +69,7 @@ const METRICS: MetricConfig[] = [
 interface NutritionGoalChartProps {
   selectedDate: Date;
   onSelectDate: (d: Date) => void;
+  visibleMonth?: Date;
 }
 
 interface ChartClickEvent {
@@ -83,6 +83,7 @@ interface ChartClickEvent {
 export function NutritionGoalChart({
   selectedDate,
   onSelectDate,
+  visibleMonth,
 }: NutritionGoalChartProps) {
   const locale = useLocale();
   const t = useTranslations("dashboard");
@@ -136,7 +137,15 @@ export function NutritionGoalChart({
     });
   };
 
-  const days = summaryData?.days || [];
+  const allDays = summaryData?.days || [];
+  const activeMonth = visibleMonth ?? selectedDate;
+  const days = allDays.filter((day) => {
+    try {
+      return isSameMonth(parseISO(day.date), activeMonth);
+    } catch {
+      return false;
+    }
+  });
   const goals = summaryData?.goals || {
     calories: 2200,
     maintenanceCalories: 2850,
@@ -175,73 +184,58 @@ export function NutritionGoalChart({
   });
 
   return (
-    <Card className="rounded-2xl border shadow-sm bg-card overflow-hidden">
-      <CardHeader className="p-4 pb-2 border-b">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                <Activity className="w-4 h-4" />
-              </div>
-              <CardTitle className="text-base font-semibold">
-                {t("chartTitle")}
-              </CardTitle>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 mt-1">
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-status-deficit">
-                <span className="w-2.5 h-0.5 bg-status-deficit inline-block" />
-                {t("chartTargetLabel", { calories: goals.calories })}
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                <span className="w-2.5 h-0.5 bg-muted-foreground inline-block" />
-                {t("chartMaintenanceLabel", {
-                  maintenance: goals.maintenanceCalories,
-                  percent: goals.maintenancePct,
-                })}
-              </span>
-            </div>
+    <section className="rounded-[16px] border border-border/80 bg-card shadow-sm overflow-hidden">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-border/70 flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-[12px] bg-accent-container text-primary flex items-center justify-center shrink-0">
+            <Activity className="w-4 h-4" />
           </div>
-
-          {/* Metric Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {METRICS.map((metric) => {
-              const isChecked = activeMetrics.includes(metric.key);
-              return (
-                <button
-                  key={metric.key}
-                  type="button"
-                  onClick={() => toggleMetric(metric.key)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium transition-all border ${
-                    isChecked
-                      ? "bg-card shadow-xs border-foreground/30 text-foreground"
-                      : "bg-muted/20 border-border/40 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                  }`}>
-                  <span
-                    className={`w-3.5 h-3.5 rounded flex items-center justify-center border transition-colors ${
-                      isChecked
-                        ? "text-primary-foreground"
-                        : "border-muted-foreground/30 bg-transparent"
-                    }`}
-                    style={{
-                      backgroundColor: isChecked ? metric.color : "transparent",
-                      borderColor: isChecked ? metric.color : undefined,
-                    }}>
-                    {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                  </span>
-                  <span>{getMetricLabel(metric.key)}</span>
-                  {metric.dash && (
-                    <span className="text-[10px] text-muted-foreground/80 font-mono tracking-tighter">
-                      {metric.dash === "4 4" ? "---" : metric.dash === "2 2" ? "···" : "-·-"}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <h2 className="text-base font-semibold tracking-tight text-foreground leading-snug">
+            {t("chartTitle")}
+          </h2>
         </div>
-      </CardHeader>
 
-      <CardContent className="p-4 pt-4">
+        {/* Metric Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {METRICS.map((metric) => {
+            const isChecked = activeMetrics.includes(metric.key);
+            return (
+              <button
+                key={metric.key}
+                type="button"
+                onClick={() => toggleMetric(metric.key)}
+                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[10px] text-xs font-medium transition-all border cursor-pointer ${
+                  isChecked
+                    ? "bg-background border-border-active text-foreground shadow-sm"
+                    : "bg-secondary/50 border-border/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                <span
+                  className={`w-3.5 h-3.5 rounded-[4px] flex items-center justify-center border transition-colors ${
+                    isChecked
+                      ? "text-primary-foreground"
+                      : "border-muted-foreground/30 bg-transparent"
+                  }`}
+                  style={{
+                    backgroundColor: isChecked ? metric.color : "transparent",
+                    borderColor: isChecked ? metric.color : undefined,
+                  }}
+                >
+                  {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                </span>
+                <span>{getMetricLabel(metric.key)}</span>
+                {metric.dash && (
+                  <span className="text-[10px] text-muted-foreground/80 font-mono tracking-tighter">
+                    {metric.dash === "4 4" ? "---" : metric.dash === "2 2" ? "···" : "-·-"}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="p-4 sm:p-5">
         {!mounted ? (
           <div className="h-[280px] w-full bg-muted/20 animate-pulse rounded-xl flex items-center justify-center text-xs text-muted-foreground">
             {t("chartLoading")}
@@ -301,16 +295,6 @@ export function NutritionGoalChart({
                   stroke="var(--accent)"
                   strokeDasharray="4 4"
                   strokeWidth={1.5}
-                  label={{
-                    value:
-                      Math.abs(goals.maintenancePct - 100) <= 1
-                        ? t("chartTargetAndMaint", { calories: goals.calories })
-                        : t("chartTargetOnly", { calories: goals.calories }),
-                    position: "insideTopRight",
-                    fill: "var(--accent)",
-                    fontSize: 10,
-                    fontWeight: 600,
-                  }}
                 />
 
                 {/* 2. Maintenance Reference Line */}
@@ -321,16 +305,6 @@ export function NutritionGoalChart({
                       stroke="var(--warning)"
                       strokeDasharray="3 3"
                       strokeWidth={1.5}
-                      label={{
-                        value: t("chartMaintOnly", {
-                          maintenance: goals.maintenanceCalories,
-                          percent: goals.maintenancePct,
-                        }),
-                        position: "insideTopRight",
-                        fill: "var(--warning)",
-                        fontSize: 10,
-                        fontWeight: 600,
-                      }}
                     />
                   )}
 
@@ -404,9 +378,6 @@ export function NutritionGoalChart({
                             </div>
                           </div>
                         )}
-                        <div className="text-[10px] text-muted-foreground pt-1 border-t italic">
-                          {t("chartClickHint")}
-                        </div>
                       </div>
                     );
                   }}
@@ -445,7 +416,7 @@ export function NutritionGoalChart({
             </ResponsiveContainer>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

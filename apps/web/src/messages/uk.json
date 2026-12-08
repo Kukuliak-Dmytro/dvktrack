@@ -5,7 +5,12 @@
     "ingredients": "Продукти",
     "goals": "Цілі",
     "caloriesAndMacros": "Калорії & Макроси",
-    "quickGoals": "{calories} ккал (підтр. {maintenance})"
+    "quickGoals": "{calories} ккал (підтр. {maintenance})",
+    "dailyGoalsSubtitle": "{calories} ккал · підтр. {maintenance}",
+    "aiAssistant": "AI Асистент",
+    "menu": "Меню",
+    "language": "Мова",
+    "theme": "Тема"
   },
   "dashboard": {
     "welcome": "Ласкаво просимо до dvkTrack! 👋",
@@ -54,7 +59,7 @@
     "overTarget": "Перевищення цілі: {calories} ккал",
     "deficitToMaintenance": "Дефіцит до підтримки: +{calories} ккал",
     "surplusToMaintenance": "Профіцит від підтримки: +{calories} ккал",
-    "chartTitle": "Графік виконання цілей (% від норми)",
+    "chartTitle": "Графік виконання цілей",
     "chartTargetLabel": "Ціль: {calories} ккал (100%)",
     "chartMaintenanceLabel": "Підтримка: {maintenance} ккал ({percent}%)",
     "chartTargetOnly": "Ціль ({calories} ккал) [100%]",
@@ -86,6 +91,7 @@
     "statsStrategyTarget": "{calories} ккал ціль"
   },
   "meals": {
+    "all": "Усі",
     "breakfast": "Сніданок",
     "snack1": "Перекус 1",
     "lunch": "Обід",
@@ -93,7 +99,7 @@
     "dinner": "Вечеря",
     "emptyMeal": "Ще нічого не додано",
     "itemsCount": "{count} поз.",
-    "addFood": "Додати їжу",
+    "addFood": "Додати",
     "grams": "г",
     "kcal": "ккал",
     "proteinAbbr": "Б",

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { DashboardStatsBanner } from "./DashboardStatsBanner";
+import { startOfMonth, isSameMonth } from "date-fns";
 import { NutrientProgressCalendar } from "./NutrientProgressCalendar";
 import { NutritionGoalChart } from "./NutritionGoalChart";
 import { DailyFoodDiary } from "./DailyFoodDiary";
@@ -10,7 +10,17 @@ import { Loader2 } from "lucide-react";
 
 export default function DashboardClient() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [visibleMonth, setVisibleMonth] = useState<Date>(() =>
+    startOfMonth(new Date())
+  );
   const { data: currentUser, isLoading } = useCurrentUser();
+
+  const handleSelectDate = (date: Date) => {
+    setSelectedDate(date);
+    if (!isSameMonth(date, visibleMonth)) {
+      setVisibleMonth(startOfMonth(date));
+    }
+  };
 
   if (isLoading) {
     return (
@@ -29,32 +39,26 @@ export default function DashboardClient() {
   }
 
   return (
-    <div className="flex flex-col w-full gap-8 my-2 animate-in fade-in duration-300">
-      {/* 1. Overall Tracking & Deficit Summary Banner */}
-      <DashboardStatsBanner />
+    <div className="flex flex-col w-full gap-5 my-2 animate-in fade-in duration-300">
+      {/* 1. Interactive Analytics: Calendar and Multi-metric Goal Chart synced by month */}
+      <NutrientProgressCalendar
+        selectedDate={selectedDate}
+        onSelectDate={handleSelectDate}
+        visibleMonth={visibleMonth}
+        onMonthChange={setVisibleMonth}
+      />
 
-      {/* 2. Interactive Analytics: Calendar and Multi-metric Goal Chart stacked vertically */}
-      <div className="flex flex-col gap-6 w-full">
-        {/* Calendar: full width stacked on top */}
-        <NutrientProgressCalendar
-          selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
-        />
+      <NutritionGoalChart
+        selectedDate={selectedDate}
+        onSelectDate={handleSelectDate}
+        visibleMonth={visibleMonth}
+      />
 
-        {/* Goal Percentage Chart: full width stacked below */}
-        <NutritionGoalChart
-          selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
-        />
-      </div>
-
-      {/* 3. Detailed Food Diary for the Selected Date */}
-      <div className="w-full pt-2">
-        <DailyFoodDiary
-          selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
-        />
-      </div>
+      {/* 2. Detailed Food Diary for the Selected Date */}
+      <DailyFoodDiary
+        selectedDate={selectedDate}
+        onSelectDate={handleSelectDate}
+      />
     </div>
   );
 }

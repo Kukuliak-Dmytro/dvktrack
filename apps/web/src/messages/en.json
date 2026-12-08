@@ -5,7 +5,12 @@
     "ingredients": "Ingredients",
     "goals": "Goals",
     "caloriesAndMacros": "Calories & Macros",
-    "quickGoals": "{calories} kcal (maint. {maintenance})"
+    "quickGoals": "{calories} kcal (maint. {maintenance})",
+    "dailyGoalsSubtitle": "{calories} kcal · maint. {maintenance}",
+    "aiAssistant": "AI Assistant",
+    "menu": "Menu",
+    "language": "Language",
+    "theme": "Theme"
   },
   "dashboard": {
     "welcome": "Welcome to dvkTrack! 👋",
@@ -54,7 +59,7 @@
     "overTarget": "Over target: {calories} kcal",
     "deficitToMaintenance": "Deficit to maintenance: +{calories} kcal",
     "surplusToMaintenance": "Surplus from maintenance: +{calories} kcal",
-    "chartTitle": "Goal Performance Chart (% of target)",
+    "chartTitle": "Goal Performance Chart",
     "chartTargetLabel": "Target: {calories} kcal (100%)",
     "chartMaintenanceLabel": "Maintenance: {maintenance} kcal ({percent}%)",
     "chartTargetOnly": "Target ({calories} kcal) [100%]",
@@ -86,6 +91,7 @@
     "statsStrategyTarget": "{calories} kcal target"
   },
   "meals": {
+    "all": "All",
     "breakfast": "Breakfast",
     "snack1": "Snack 1",
     "lunch": "Lunch",
@@ -93,7 +99,7 @@
     "dinner": "Dinner",
     "emptyMeal": "Nothing logged yet",
     "itemsCount": "{count} items",
-    "addFood": "Add food",
+    "addFood": "Add",
     "grams": "g",
     "kcal": "kcal",
     "proteinAbbr": "P",

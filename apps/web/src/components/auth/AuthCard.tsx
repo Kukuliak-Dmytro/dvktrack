@@ -23,6 +23,7 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const t = useTranslations("auth");
+  const tCommon = useTranslations("common");
   const loginMutation = useLogin();
   const registerMutation = useRegister();
 
@@ -30,7 +31,6 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
 
     if (!email.trim() || !password) {
       return;
@@ -46,14 +46,22 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
           name: name.trim() || undefined,
         });
       }
+      setErrorMessage(null);
       onSuccess?.();
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else if (typeof err === "object" && err !== null && "error" in err) {
-        setErrorMessage(String((err as { error: unknown }).error));
+      const rawMessage =
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "error" in err
+            ? String((err as { error: unknown }).error)
+            : "";
+
+      if (rawMessage === "Invalid email or password") {
+        setErrorMessage(t("invalidCredentials"));
+      } else if (rawMessage === "User with this email already exists") {
+        setErrorMessage(t("userExists"));
       } else {
-        setErrorMessage(t("errorOccurred"));
+        setErrorMessage(rawMessage || t("errorOccurred"));
       }
     }
   };
@@ -105,7 +113,11 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
 
         {/* Error Alert */}
         {errorMessage && (
-          <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive border border-destructive/20 animate-in fade-in duration-150">
+          <div
+            role="alert"
+            className={`flex items-center gap-2 p-3 text-xs rounded-xl bg-destructive-container text-destructive border border-destructive/20 transition-opacity duration-150 ${
+              isLoading ? "opacity-50" : "opacity-100"
+            }`}>
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -172,7 +184,7 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
             {isLoading ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>{t("common.loading", { defaultValue: "Завантаження..." })}</span>
+                <span>{tCommon("loading")}</span>
               </span>
             ) : mode === "login" ? (
               t("loginBtn")

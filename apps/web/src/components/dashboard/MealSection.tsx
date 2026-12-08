@@ -6,7 +6,6 @@ import { AddFoodModal } from "./AddFoodModal";
 import { EditFoodModal } from "./EditFoodModal";
 import { Button } from "@/components/ui/button";
 import { PlusIcon, Trash2, Pencil } from "lucide-react";
-
 import { useTranslations } from "next-intl";
 
 interface MealSectionProps {
@@ -41,96 +40,113 @@ export function MealSection({
   );
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-4 shadow-sm space-y-3">
+    <section className="rounded-[16px] border border-border/80 bg-card shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-muted text-muted-foreground">{icon}</div>
-          <div>
-            <h3 className="font-bold text-base text-foreground">{title}</h3>
-            <p className="text-xs text-muted-foreground">
-              {entries.length === 0
-                ? tMeals("emptyMeal")
-                : tMeals("itemsCount", { count: entries.length })}
-            </p>
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-[12px] bg-secondary text-muted-foreground flex items-center justify-center shrink-0">
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold tracking-tight text-foreground leading-snug">
+              {title}
+            </h3>
+            {entries.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {tMeals("emptyMeal")}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="font-semibold text-foreground">
+                  {subtotal.calories} {tMeals("kcal")}
+                </span>
+                <span>&bull;</span>
+                <span>
+                  {tMeals("proteinAbbr")}:{" "}
+                  <strong className="font-medium text-foreground">
+                    {subtotal.protein}
+                    {tMeals("grams")}
+                  </strong>
+                </span>
+                <span>&bull;</span>
+                <span>
+                  {tMeals("fatAbbr")}:{" "}
+                  <strong className="font-medium text-foreground">
+                    {subtotal.fat}
+                    {tMeals("grams")}
+                  </strong>
+                </span>
+                <span>&bull;</span>
+                <span>
+                  {tMeals("carbsAbbr")}:{" "}
+                  <strong className="font-medium text-foreground">
+                    {subtotal.carbs}
+                    {tMeals("grams")}
+                  </strong>
+                </span>
+                <span>&bull;</span>
+                <span>
+                  {tMeals("fiberAbbr")}:{" "}
+                  <strong className="font-medium text-foreground">
+                    {subtotal.fiber}
+                    {tMeals("grams")}
+                  </strong>
+                </span>
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {entries.length > 0 && (
-            <div className="text-right hidden sm:block">
-              <span className="font-bold text-foreground text-sm">
-                {subtotal.calories} <span className="text-xs font-normal text-muted-foreground">{tMeals("kcal")}</span>
-              </span>
-              <div className="text-[11px] text-muted-foreground">
-                <span>{tMeals("proteinAbbr")}: <strong className="font-semibold text-foreground">{subtotal.protein}g</strong></span> &bull;{" "}
-                <span>{tMeals("fatAbbr")}: <strong className="font-semibold text-foreground">{subtotal.fat}g</strong></span> &bull;{" "}
-                <span>{tMeals("carbsAbbr")}: <strong className="font-semibold text-foreground">{subtotal.carbs}g</strong></span> &bull;{" "}
-                <span>{tMeals("fiberAbbr")}: <strong className="font-semibold text-foreground">{subtotal.fiber}g</strong></span>
-              </div>
-            </div>
-          )}
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsAddOpen(true)}
-            className="flex items-center gap-1 text-xs rounded-xl h-8">
-            <PlusIcon className="w-3.5 h-3.5" />
-            {tMeals("addFood")}
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setIsAddOpen(true)}
+          className="flex items-center gap-1.5 text-xs font-medium rounded-[12px] h-9 px-3 shrink-0"
+        >
+          <PlusIcon className="w-3.5 h-3.5" />
+          {tMeals("addFood")}
+        </Button>
       </div>
-
-      {/* Mobile Subtotal bar */}
-      {entries.length > 0 && (
-        <div className="sm:hidden flex items-center justify-between p-2 rounded-lg bg-muted/40 text-xs">
-          <span className="font-bold text-foreground">
-            {subtotal.calories} <span className="text-xs font-normal text-muted-foreground">{tMeals("kcal")}</span>
-          </span>
-          <span className="text-muted-foreground">
-            <span>{tMeals("proteinAbbr")}:<strong className="font-semibold text-foreground">{subtotal.protein}g</strong></span> &bull;{" "}
-            <span>{tMeals("fatAbbr")}:<strong className="font-semibold text-foreground">{subtotal.fat}g</strong></span> &bull;{" "}
-            <span>{tMeals("carbsAbbr")}:<strong className="font-semibold text-foreground">{subtotal.carbs}g</strong></span> &bull;{" "}
-            <span>{tMeals("fiberAbbr")}:<strong className="font-semibold text-foreground">{subtotal.fiber}g</strong></span>
-          </span>
-        </div>
-      )}
 
       {/* Items list */}
       {entries.length > 0 && (
-        <div className="divide-y border rounded-xl overflow-hidden bg-background/50">
+        <div className="border-t border-border/70 divide-y divide-border/60 bg-background/40">
           {entries.map((item) => (
             <div
               key={item.id}
-              className="p-3 flex items-center justify-between hover:bg-muted/30 transition-colors">
-              <div className="space-y-0.5">
+              className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-secondary/40 transition-colors"
+            >
+              <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-sm text-foreground">
+                  <span className="font-medium text-sm text-foreground truncate">
                     {item.name}
                   </span>
                   {item.weightGrams && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-muted font-medium text-muted-foreground">
+                    <span className="text-[11px] px-2 py-0.5 rounded-[8px] bg-secondary font-medium text-muted-foreground tabular-nums shrink-0">
                       {Number(item.weightGrams)} {tMeals("grams")}
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                   <span className="font-semibold text-foreground">
                     {Number(item.calories).toFixed(0)} {tMeals("kcal")}
                   </span>
                   <span>
-                    {tMeals("proteinAbbr")}: {Number(item.protein).toFixed(1)}{tMeals("grams")}
+                    {tMeals("proteinAbbr")}: {Number(item.protein).toFixed(1)}
+                    {tMeals("grams")}
                   </span>
                   <span>
-                    {tMeals("fatAbbr")}: {Number(item.fat).toFixed(1)}{tMeals("grams")}
+                    {tMeals("fatAbbr")}: {Number(item.fat).toFixed(1)}
+                    {tMeals("grams")}
                   </span>
                   <span>
-                    {tMeals("carbsAbbr")}: {Number(item.carbs).toFixed(1)}{tMeals("grams")}
+                    {tMeals("carbsAbbr")}: {Number(item.carbs).toFixed(1)}
+                    {tMeals("grams")}
                   </span>
                   <span>
-                    {tMeals("fiberAbbr")}: {Number(item.fiber || 0).toFixed(1)}{tMeals("grams")}
+                    {tMeals("fiberAbbr")}: {Number(item.fiber || 0).toFixed(1)}
+                    {tMeals("grams")}
                   </span>
                 </div>
               </div>
@@ -141,7 +157,8 @@ export function MealSection({
                   size="icon"
                   onClick={() => setEditingEntry(item)}
                   aria-label={tMeals("editEntry")}
-                  className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg">
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-[10px]"
+                >
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>
                 <Button
@@ -149,7 +166,8 @@ export function MealSection({
                   size="icon"
                   onClick={() => deleteEntry(item.id)}
                   aria-label={tMeals("deleteEntry")}
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg">
+                  className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive-container rounded-[10px]"
+                >
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
               </div>
@@ -171,6 +189,6 @@ export function MealSection({
         onOpenChange={(open) => !open && setEditingEntry(null)}
         entry={editingEntry}
       />
-    </div>
+    </section>
   );
 }

@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T19:18:00+02:00",
+  "title": "Design System: dvkTrack",
+  "extensions": {
+    "colorMeta": {
+      "fresh-herb": {
+        "role": "primary",
+        "displayName": "Fresh Herb",
+        "canonical": "hsl(85, 49%, 48%)",
+        "tonalRamp": [
+          "hsl(85, 45%, 14%)",
+          "hsl(85, 48%, 24%)",
+          "hsl(85, 50%, 34%)",
+          "hsl(85, 52%, 40%)",
+          "hsl(85, 49%, 48%)",
+          "hsl(85, 48%, 62%)",
+          "hsl(85, 45%, 80%)",
+          "hsl(85, 45%, 94%)"
+        ]
+      },
+      "cyber-lime-dark": {
+        "role": "primary",
+        "displayName": "Obsidian Cyber Lime (Dark Mode)",
+        "canonical": "hsl(83, 78%, 55%)",
+        "tonalRamp": [
+          "hsl(85, 45%, 8%)",
+          "hsl(85, 45%, 14%)",
+          "hsl(83, 62%, 28%)",
+          "hsl(83, 72%, 42%)",
+          "hsl(83, 78%, 55%)",
+          "hsl(83, 80%, 63%)",
+          "hsl(83, 74%, 78%)",
+          "hsl(83, 60%, 92%)"
+        ]
+      },
+      "warm-parchment": {
+        "role": "neutral",
+        "displayName": "Warm Parchment",
+        "canonical": "hsl(38, 22%, 96%)",
+        "tonalRamp": [
+          "hsl(38, 22%, 4%)",
+          "hsl(38, 18%, 9%)",
+          "hsl(38, 15%, 16%)",
+          "hsl(35, 15%, 38%)",
+          "hsl(35, 15%, 62%)",
+          "hsl(38, 15%, 84%)",
+          "hsl(38, 18%, 91%)",
+          "hsl(38, 22%, 96%)"
+        ]
+      },
+      "espresso-ink": {
+        "role": "neutral",
+        "displayName": "Espresso Ink",
+        "canonical": "hsl(35, 15%, 12%)",
+        "tonalRamp": [
+          "hsl(35, 15%, 12%)",
+          "hsl(35, 15%, 24%)",
+          "hsl(35, 15%, 38%)",
+          "hsl(35, 15%, 50%)",
+          "hsl(35, 15%, 62%)",
+          "hsl(35, 15%, 76%)",
+          "hsl(35, 15%, 88%)",
+          "hsl(35, 15%, 95%)"
+        ]
+      },
+      "terracotta-destructive": {
+        "role": "semantic",
+        "displayName": "Terracotta Destructive",
+        "canonical": "hsl(4, 78%, 54%)",
+        "tonalRamp": [
+          "hsl(4, 78%, 12%)",
+          "hsl(4, 78%, 26%)",
+          "hsl(4, 78%, 40%)",
+          "hsl(4, 78%, 46%)",
+          "hsl(4, 78%, 54%)",
+          "hsl(4, 76%, 68%)",
+          "hsl(4, 78%, 84%)",
+          "hsl(4, 78%, 94%)"
+        ]
+      },
+      "amber-warning": {
+        "role": "semantic",
+        "displayName": "Amber Warning",
+        "canonical": "hsl(42, 95%, 48%)",
+        "tonalRamp": [
+          "hsl(42, 95%, 14%)",
+          "hsl(42, 95%, 26%)",
+          "hsl(42, 95%, 38%)",
+          "hsl(42, 95%, 48%)",
+          "hsl(42, 95%, 56%)",
+          "hsl(42, 95%, 70%)",
+          "hsl(42, 95%, 84%)",
+          "hsl(42, 95%, 92%)"
+        ]
+      },
+      "meadow-success": {
+        "role": "semantic",
+        "displayName": "Meadow Success",
+        "canonical": "hsl(145, 65%, 40%)",
+        "tonalRamp": [
+          "hsl(145, 65%, 12%)",
+          "hsl(145, 65%, 22%)",
+          "hsl(145, 65%, 33%)",
+          "hsl(145, 65%, 40%)",
+          "hsl(145, 65%, 52%)",
+          "hsl(145, 65%, 66%)",
+          "hsl(145, 65%, 82%)",
+          "hsl(145, 65%, 93%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Metric",
+        "purpose": "Hero KPI numbers in dashboard stat cards (deficit, calories, days tracked)."
+      },
+      "headline": {
+        "displayName": "Page Headline",
+        "purpose": "Top-level view headings (h1)."
+      },
+      "title": {
+        "displayName": "Section & Card Title",
+        "purpose": "Card headers, modal titles, and meal section labels."
+      },
+      "body": {
+        "displayName": "Body Copy",
+        "purpose": "Diary rows, recipe details, AI chat responses, and form text."
+      },
+      "label": {
+        "displayName": "KPI & Nav Label",
+        "purpose": "Uppercase stat labels, table headers, and segmented navigation pills."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sm",
+        "value": "0 4px 6px -2px rgba(45, 35, 20, 0.08)",
+        "purpose": "Grounded downward shadow for interactive cards, dropdowns, and subtle buttons (dark: 0 4px 6px -2px rgba(0, 0, 0, 0.5))."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 0 16px 2px rgba(45, 35, 20, 0.08), 0 8px 24px -2px rgba(45, 35, 20, 0.12)",
+        "purpose": "Omnidirectional elevation for floating modals, date pickers, and AI assistant overlays (dark: 0 0 20px 3px rgba(0, 0, 0, 0.55), 0 10px 30px -2px rgba(0, 0, 0, 0.75))."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-standard",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default hover, border, and background state transitions on buttons and cards."
+      },
+      {
+        "name": "transition-panel",
+        "value": "300ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Workspace reflow and dialog/sidebar entry transitions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main call-to-action for signing in, saving meals, or confirming forms.",
+      "html": "<button class=\"ds-btn-primary\">Додати страву</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: none; border-radius: var(--radius-default, 14px); background: var(--accent-base, hsl(85, 49%, 48%)); color: var(--bg-light, hsl(38, 22%, 96%)); font-family: var(--font-inter, Inter, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 150ms ease, box-shadow 150ms ease; } .ds-btn-primary:hover { background: var(--accent-active, hsl(85, 52%, 40%)); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px hsla(85, 49%, 48%, 0.35); }"
+    },
+    {
+      "name": "Outline Utility Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Header and secondary utility actions such as quick goals and AI assistant toggle.",
+      "html": "<button class=\"ds-btn-outline\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg><span>2200 ккал</span></button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--border, hsl(38, 15%, 84%)); border-radius: var(--radius-md, 12px); background: var(--bg-light, hsl(38, 22%, 96%)); color: var(--ink-primary, hsl(35, 15%, 12%)); font-family: var(--font-inter, Inter, sans-serif); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color 150ms ease, background 150ms ease; } .ds-btn-outline svg { color: var(--accent-base, hsl(85, 49%, 48%)); } .ds-btn-outline:hover { border-color: var(--accent-base, hsl(85, 49%, 48%)); background: var(--accent-container, hsl(85, 45%, 94%)); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 3px hsla(85, 49%, 48%, 0.35); }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Confirmation button for irreversible deletions (meal entries, ingredients, recipes).",
+      "html": "<button class=\"ds-btn-destructive\">Видалити запис</button>",
+      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; border: none; border-radius: var(--radius-md, 12px); background: var(--destructive-base, hsl(4, 78%, 54%)); color: var(--bg-light, hsl(38, 22%, 96%)); font-family: var(--font-inter, Inter, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background 150ms ease; } .ds-btn-destructive:hover { background: var(--destructive-active, hsl(4, 78%, 46%)); } .ds-btn-destructive:focus-visible { outline: none; box-shadow: 0 0 0 3px hsla(4, 78%, 54%, 0.3); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "Standard form field for searching ingredients, entering gram weights, or editing goals.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Пошук продуктів або страв...\" />",
+      "css": ".ds-input { width: 100%; height: 36px; padding: 4px 12px; border: 1px solid var(--border, hsl(38, 15%, 84%)); border-radius: var(--radius-md, 12px); background: var(--bg-light, hsl(38, 22%, 96%)); color: var(--ink-primary, hsl(35, 15%, 12%)); font-family: var(--font-inter, Inter, sans-serif); font-size: 14px; outline: none; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-input::placeholder { color: var(--ink-tertiary, hsl(35, 15%, 62%)); } .ds-input:focus-visible { border-color: var(--accent-base, hsl(85, 49%, 48%)); box-shadow: 0 0 0 3px hsla(85, 49%, 48%, 0.28); }"
+    },
+    {
+      "name": "Segmented Navigation",
+      "kind": "nav",
+      "refersTo": "nav-pill-active",
+      "description": "Desktop header pill track switching between Щоденник, Страви, and Продукти.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-active\" href=\"#\">Щоденник</a><a class=\"ds-nav-item\" href=\"#\">Страви</a><a class=\"ds-nav-item\" href=\"#\">Продукти</a></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 6px; padding: 4px; border-radius: var(--radius-lg, 16px); background: var(--bg-dark, hsl(38, 18%, 91%)); border: 1px solid var(--border, hsl(38, 15%, 84%)); } .ds-nav-item { padding: 6px 14px; border-radius: var(--radius-md, 12px); font-family: var(--font-inter, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--ink-secondary, hsl(35, 15%, 38%)); text-decoration: none; transition: background 150ms ease, color 150ms ease; } .ds-nav-item:hover { color: var(--ink-primary, hsl(35, 15%, 12%)); background: var(--bg-light-active, hsl(38, 22%, 92%)); } .ds-nav-active { background: var(--bg-light, hsl(38, 22%, 96%)); color: var(--accent-base, hsl(85, 49%, 48%)); border: 1px solid var(--border, hsl(38, 15%, 84%)); box-shadow: var(--shadow-sm, 0 4px 6px -2px rgba(45, 35, 20, 0.08)); }"
+    },
+    {
+      "name": "KPI Stat Card",
+      "kind": "card",
+      "refersTo": "card-default",
+      "description": "Dashboard summary card highlighting cumulative deficit, logged days, average intake, or daily target.",
+      "html": "<div class=\"ds-stat-card\"><div class=\"ds-stat-head\"><span class=\"ds-stat-label\">Дефіцит до підтримки</span><span class=\"ds-stat-icon\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/></svg></span></div><div class=\"ds-stat-value\">+4 850 <span class=\"ds-stat-unit\">ккал</span></div></div>",
+      "css": ".ds-stat-card { display: flex; flex-direction: column; justify-content: space-between; padding: 16px; border-radius: var(--radius-lg, 16px); border: 1px solid var(--border, hsl(38, 15%, 84%)); background: var(--bg-light, hsl(38, 22%, 96%)); transition: border-color 150ms ease; } .ds-stat-card:hover { border-color: var(--accent-base, hsl(85, 49%, 48%)); } .ds-stat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-stat-label { font-family: var(--font-inter, Inter, sans-serif); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-secondary, hsl(35, 15%, 38%)); } .ds-stat-icon { width: 32px; height: 32px; border-radius: var(--radius-md, 12px); background: var(--accent-container, hsl(85, 45%, 94%)); color: var(--accent-base, hsl(85, 49%, 48%)); display: flex; align-items: center; justify-content: center; } .ds-stat-value { margin-top: 12px; font-family: var(--font-poppins, Poppins, Inter, sans-serif); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--accent-base, hsl(85, 49%, 48%)); } .ds-stat-unit { font-family: var(--font-inter, Inter, sans-serif); font-size: 12px; font-weight: 400; color: var(--ink-secondary, hsl(35, 15%, 38%)); }"
+    },
+    {
+      "name": "Nutrient Badge",
+      "kind": "chip",
+      "refersTo": "button-secondary",
+      "description": "Compact 10px-rounded chip displaying macro values or filter states.",
+      "html": "<span class=\"ds-chip\">Білок · 142 г</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--radius-sm, 10px); background: var(--bg-dark, hsl(38, 18%, 91%)); color: var(--ink-primary, hsl(35, 15%, 12%)); font-family: var(--font-inter, Inter, sans-serif); font-size: 12px; font-weight: 500; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Pantry",
+    "overview": "dvkTrack is designed to feel like a calm, uncluttered home kitchen space—grounded in warm parchment and stone surfaces, quiet typography, and a single natural green accent. Rather than mimicking aggressive fitness apps with neon gauges, sterile clinical white, or gamified noise, the interface treats daily nutrition tracking as an everyday ritual of clarity and balance.\n\nInformation is structured for rapid scanning: key numbers (calorie deficit, daily intake, macro breakdowns) sit on soft, tactile surfaces separated by gentle tonal contrast and subtle borders. Elevation is reserved for layers that truly float above the workspace—such as modals, date pickers, and the AI nutrition assistant—keeping the core diary and analytics grounded and restful.",
+    "keyCharacteristics": [
+      "Warm earth-toned light surfaces paired with mathematically inverted obsidian dark mode (L_dark = 100 - L_light).",
+      "Fresh Herb Green primary accent in light mode, shifting to high-legibility Obsidian Cyber Lime in dark mode.",
+      "Tonal layering first, with only two standardized shadows for subtle cards and floating overlays.",
+      "Height-bound corner radii (10px, 12px, 14px, 16px) that scale proportionally with element height.",
+      "Zero fitness-bro visual clutter, zero sterile pure-white (#ffffff) backgrounds, and disciplined semantic color roles for nutrients and calorie balance."
+    ],
+    "rules": [
+      {
+        "name": "The Mathematical Inversion Rule",
+        "body": "Dark mode neutrals preserve hue and saturation while inverting lightness (L_dark = 100 - L_light). Never introduce cool gray or pure #000/#fff overrides in dark mode.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "Every color must reference a semantic CSS custom property (bg-background, text-foreground, bg-card, text-status-deficit). Hardcoded hex values and generic Tailwind grays (bg-zinc-*, text-gray-*) are forbidden.",
+        "section": "colors"
+      },
+      {
+        "name": "The Calm Numbers Rule",
+        "body": "Numeric metrics (calories, grams, deficit totals) lead with bold size and tabular/tight tracking while units (ккал, г, kcal) step down to muted secondary ink.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two-Shadow Ceiling",
+        "body": "Only --shadow-sm and --shadow-lg belong in the system. Resting content cards remain flat or use subtle border shifts on hover; heavy ambient shadows are reserved exclusively for overlays that sit above the workspace.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use semantic CSS variables (bg-background, bg-card, text-foreground, text-muted-foreground, text-status-deficit) for every surface, ink, and chart series.",
+      "Do match border radius strictly to element height (10px for 32px, 12px for 36px, 14px for 40px, 16px for > 40px).",
+      "Do keep charts and macro breakdowns restrained by mapping Protein, Carbs, Fat, and Fiber to the neutral ink/border scale and reserving Fresh Herb Green for Calories and Deficit.",
+      "Do verify every screen and component in both Ukrainian (uk) and English (en), and in both Light and Dark themes.",
+      "Do keep modals mobile-friendly using fullScreenMobile when a dialog contains forms, search lists, or multi-step inputs."
+    ],
+    "donts": [
+      "Don't introduce pure #ffffff backgrounds, cool blue-grays (bg-slate-*, bg-zinc-*), or arbitrary hardcoded hex colors.",
+      "Don't add loud fitness-app aesthetics—rainbow macro charts, neon gradients, heavy drop shadows on resting cards, or cluttered motivational badges.",
+      "Don't use more than the two defined shadow tokens (--shadow-sm and --shadow-lg) or put heavy shadows on flat content cards.",
+      "Don't forget Cyrillic text length and fallback rendering when designing compact header pills, KPI labels, or buttons."
+    ]
+  }
+}
