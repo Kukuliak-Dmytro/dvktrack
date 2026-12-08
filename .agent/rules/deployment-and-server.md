@@ -1,351 +1,134 @@
-# Deployment, Server & Subdomain Guidelines for dvkTrack (Nutrition Tracker)
+# Deployment, Cloudflare Workers & CI/CD Guidelines for dvkTrack
 
-This guide defines the deployment architecture, host server configuration, CI/CD pipeline, and subdomain routing for `nutrition-tracker` running on the shared Mini PC host within the DVK Powered ecosystem.
-
----
-
-## 1. Project URLs & Repository
-
-- **Target Production URL / Subdomain**: `https://track.dvkpowered.org`
-- **GitHub Repository**: [https://github.com/Kukuliak-Dmytro/nutrition-tracker](https://github.com/Kukuliak-Dmytro/nutrition-tracker)
-  - SSH Git: `git@github.com:Kukuliak-Dmytro/nutrition-tracker.git`
-- **Umbrella Hub**: [https://dvkpowered.org](https://dvkpowered.org)
-- **Primary Tech Stack**: Next.js 15, Prisma ORM, PostgreSQL 16, TailwindCSS, next-intl.
+This document defines the production architecture, Cloudflare resources, secrets workflow, and CI/CD pipeline for **dvkTrack** (`https://track.dvkpowered.org`).
 
 ---
 
-## 2. Shared Server Environment (Mini PC)
+## 1. Production Architecture
 
-The application runs on the same physical Mini PC server as `vechornytsi`.
-
-- **SSH Alias**: `minipc` (configured in `~/.ssh/config` using identity file `~/.ssh/minipc_key`).
-- **Connection Command**:
-  ```bash
-  ssh minipc
-  ```
-- **User**: `setup`
-- **LAN IP**: `192.168.0.103`
-- **Project Directory on Server**: `/home/setup/projects/nutrition-tracker`
-- **Node.js Runtime on Host**: Managed via NVM (`~/.nvm/versions/node/v24.20.0/bin/node`).
-  When executing non-interactive bash commands via SSH, source NVM first:
-  ```bash
-  ssh minipc "source ~/.nvm/nvm.sh && cd /home/setup/projects/nutrition-tracker && ..."
-  ```
-
----
-
-## 3. Port Allocation & Collision Prevention
-
-> [!CRITICAL]
-> **Port Sharing Rules with Vechornytsi**:
-> - `vechornytsi_app` is bound to host port `3000`.
-> - `vechornytsi_pgvector` is bound to host port `5432`.
-> 
-> **Nutrition Tracker MUST use non-conflicting host ports:**
-> - **App Web Port**: `3001` (Host `127.0.0.1:3001` $\rightarrow$ Container `3000`).
-> - **PostgreSQL Database Port**: `5433` (Host `127.0.0.1:5433` $\rightarrow$ Container `5432`).
-> - **Docker Container Names**: `nutrition_tracker_app`, `nutrition_tracker_db`.
+```text
+Browser (https://track.dvkpowered.org)
+   │
+   ▼
+[Cloudflare Static Assets]  (public/*, client JS/CSS chunks)
+   │ (dynamic routes)
+   ▼
+[Worker 1: dvktrack-web]    (vinext + React 19 RSC/SSR + next-intl)
+   │
+   ├── /uk/*, /en/*  ──▶ vinext App Router
+   └── /api/*        ──▶ Service Binding (env.API.fetch, 0ms, no CORS)
+                            │
+                            ▼
+                     [Worker 2: dvktrack-api]  (Hono + Prisma WASM + AI SDK)
+                            ├── env.DB     ──▶ Cloudflare D1 (dvktrack-db)
+                            ├── env.BUCKET ──▶ Cloudflare R2 (dvktrack-bucket)
+                            └── env.*      ──▶ Infisical Secret Sync (AUTH_SECRET, GEMINI_API_KEY)
+```
 
 ---
 
-## 4. Subdomain Routing via Cloudflare Tunnel & Nginx
+## 2. Cloudflare Resources & Bindings
 
-Public traffic to `https://track.dvkpowered.org` is secured and routed through Cloudflare:
+| Resource | Name / ID | Binding | Worker |
+| :--- | :--- | :--- | :--- |
+| **Web Worker** | `dvktrack-web` | — | `apps/web` |
+| **API Worker** | `dvktrack-api` | `API` (Service Binding) | `apps/api` (called by `apps/web`) |
+| **Custom Domain** | `track.dvkpowered.org` | `routes[].custom_domain: true` | `dvktrack-web` |
+| **D1 Database** | `dvktrack-db` (`67dc44d4-ca96-442a-a1ed-1bd0b8ed710e`) | `DB` | `dvktrack-api` |
+| **R2 Bucket** | `dvktrack-bucket` | `BUCKET` | `dvktrack-api` |
 
-### Option A: Cloudflare Zero Trust Tunnel Direct Route (Recommended & Simplest)
-1. The host already runs `cloudflared.service` with token `/etc/cloudflared/token`.
-2. In the **Cloudflare Zero Trust Dashboard** $\rightarrow$ **Networks** $\rightarrow$ **Tunnels** $\rightarrow$ select active tunnel $\rightarrow$ **Public Hostname**:
-   - **Subdomain**: `track`
-   - **Domain**: `dvkpowered.org`
-   - **Service Type**: `HTTP`
-   - **URL**: `localhost:3001`
-3. Traffic goes directly to the Next.js container on port `3001` without needing extra SSL certificates on the host.
+- **Custom Domain Priority**: `track.dvkpowered.org` is a Worker Custom Domain, which takes precedence over the wildcard `*.dvkpowered.org` Zero Trust Tunnel route. Traffic goes straight to Cloudflare Edge without touching the home Mini PC.
+- **Deploy Order**: `dvktrack-api` must always exist before deploying `dvktrack-web` (because `dvktrack-web` references `"service": "dvktrack-api"`).
 
-### Option B: Host Nginx Reverse Proxy Route
-If routing through host Nginx:
-Create `/etc/nginx/sites-available/nutrition-tracker`:
-```nginx
-server {
-    listen 80;
-    server_name track.dvkpowered.org;
+---
 
-    client_max_body_size 25M;
+## 3. Secrets Management (Infisical)
 
-    location / {
-        proxy_pass http://127.0.0.1:3001;
-        proxy_http_version 1.1;
-
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
+`apps/api/wrangler.jsonc` declares a strict secret contract:
+```jsonc
+"secrets": {
+  "required": ["AUTH_SECRET", "GEMINI_API_KEY"]
 }
 ```
-Enable and reload:
+
+- **Local Development (Zero-Disk)**:
+  - Secrets are never stored in `.dev.vars` on disk.
+  - `yarn dev` (`apps/web`) and `yarn dev:api` (`apps/api`) wrap Vite/Wrangler with `infisical run --env=dev --path=/api -- ...`, injecting secrets into RAM only.
+  - Non-secret model settings (`GEMINI_MODEL`, `GEMINI_TRANSCRIBE_MODEL`) live in `apps/api/wrangler.jsonc` under `"vars"`.
+- **Production (Push Secret Sync)**:
+  - Infisical project `dvktrack` (`prod` environment, `/api` path) syncs `AUTH_SECRET` and `GEMINI_API_KEY` automatically to Cloudflare Worker `dvktrack-api` via **Infisical Secret Sync**.
+  - `dvktrack-web` has **zero secrets**.
+
+---
+
+## 4. Database Migrations (Cloudflare D1 + Prisma)
+
+Prisma manages the schema (`apps/api/prisma/schema.prisma`, SQLite provider, isolated client output `apps/api/src/generated/prisma`), while Wrangler executes SQL migrations in `apps/api/migrations/`.
+
+### Creating a new migration
 ```bash
-sudo ln -s /etc/nginx/sites-available/nutrition-tracker /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
+# 1. Edit apps/api/prisma/schema.prisma
+# 2. Generate SQL diff into apps/api/migrations/0002_<name>.sql
+npx prisma migrate diff \
+  --from-local-d1 \
+  --to-schema-datamodel apps/api/prisma/schema.prisma \
+  --script > apps/api/migrations/0002_<name>.sql
+
+# 3. Apply and test locally
+yarn db:migrate:local
+yarn db:generate
+
+# 4. Commit and push to main (CI automatically runs db:migrate:remote)
 ```
+
+> **SQLite DateTime Note**: `@prisma/adapter-d1` stores `DateTime` as `YYYY-MM-DDTHH:mm:ss.sss+00:00`. Always query date columns by UTC day range (`gte..lt`) rather than exact string equality.
 
 ---
 
-## 5. Dockerized Production Setup
+## 5. CI/CD Pipeline (`.github/workflows/deploy-cf.yml`)
 
-### A. Next.js Configuration (`next.config.ts`)
-Add `output: 'standalone'` so Docker builds are lightweight (~150MB instead of ~1GB):
-```typescript
-import type { NextConfig } from "next";
-import createNextIntlPlugin from 'next-intl/plugin';
+Pushing to `main` (when `apps/**`, `packages/**`, `package.json`, `yarn.lock`, or the workflow changes) triggers `Deploy Cloudflare Workers` on the self-hosted Mini PC runner (`[self-hosted, minipc-nutrition]`):
 
-const withNextIntl = createNextIntlPlugin('./i18n.ts');
+1. Loads NVM (`~/.nvm/nvm.sh`)
+2. `yarn install --frozen-lockfile`
+3. `yarn --cwd apps/api db:generate`
+4. `yarn typecheck` (checks `@dvktrack/shared`, `@dvktrack/api`, and `@dvktrack/web` including Hono RPC contracts)
+5. `yarn --cwd apps/api db:migrate:remote`
+6. `yarn --cwd apps/api deploy`
+7. `yarn --cwd apps/web deploy` (`vite build && wrangler deploy`)
 
-const nextConfig: NextConfig = {
-  output: 'standalone',
-};
-
-export default withNextIntl(nextConfig);
-```
-
-### B. Production `Dockerfile`
-A multi-stage Dockerfile optimized for Next.js and Prisma:
-```dockerfile
-# 1. Dependencies Stage
-FROM node:20-alpine AS deps
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-
-COPY package.json yarn.lock ./
-COPY prisma ./prisma/
-RUN yarn install --frozen-lockfile
-
-# 2. Build Stage
-FROM node:20-alpine AS builder
-WORKDIR /app
-
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-
-# Generate Prisma client
-RUN npx prisma generate
-
-# Build Next.js in standalone mode
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_ENV=production
-RUN yarn build
-
-# 3. Runner Stage
-FROM node:20-alpine AS runner
-WORKDIR /app
-
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-
-# Copy standalone build
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-USER nextjs
-
-EXPOSE 3000
-
-CMD ["node", "server.js"]
-```
-
-### C. Production `docker-compose.yml`
-```yaml
-services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: nutrition_tracker_db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-nutrition_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nutrition_password}
-      POSTGRES_DB: ${POSTGRES_DB:-nutrition_tracker}
-    ports:
-      - "127.0.0.1:5433:5432"
-    volumes:
-      - nutrition_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nutrition_user -d nutrition_tracker"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: nutrition_tracker_app
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:3001:3000"
-    environment:
-      NODE_ENV: production
-      PORT: 3000
-      HOSTNAME: "0.0.0.0"
-      DATABASE_URL: postgresql://nutrition_user:nutrition_password@postgres:5432/nutrition_tracker?schema=public
-      DIRECT_URL: postgresql://nutrition_user:nutrition_password@postgres:5432/nutrition_tracker?schema=public
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://track.dvkpowered.org}
-    env_file:
-      - path: .env
-        required: false
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-volumes:
-  nutrition_postgres_data:
-```
+### Required GitHub Repository Secrets
+- `CLOUDFLARE_API_TOKEN` — Custom token with:
+  - Account policy: `Workers Scripts (Read, Edit)`, `D1 (Read, Edit)`, `Account Settings (Read)`
+  - Zone policy (`dvkpowered.org`): `Workers Routes (Edit)`, `DNS (Edit)`, `Zone (Read)`
+- `CLOUDFLARE_ACCOUNT_ID` — 32-character Cloudflare Account ID.
 
 ---
 
-## 6. Self-Hosted GitHub Runner Setup on Mini PC
-
-Because GitHub Actions runners are scoped per repository or organization, a second runner instance is configured on the Mini PC for `nutrition-tracker`:
+## 6. Operations, Observability & Rollback
 
 ```bash
-# 1. SSH into the server
-ssh minipc
+# Stream live structured JSON logs from production API
+npx wrangler tail dvktrack-api
 
-# 2. Create runner directory
-mkdir -p /home/setup/projects/actions-runner-nutrition
-cd /home/setup/projects/actions-runner-nutrition
+# Stream live logs from Web Worker
+npx wrangler tail dvktrack-web
 
-# 3. Download GitHub Actions runner package (Linux x64)
-curl -o actions-runner-linux-x64.tar.gz -L https://github.com/actions/runner/releases/download/v2.337.0/actions-runner-linux-x64-2.337.0.tar.gz
-tar xzf ./actions-runner-linux-x64.tar.gz
+# List deployed versions & rollback in ~1 second
+cd apps/api && npx wrangler versions list && npx wrangler rollback
 
-# 4. Get registration token from:
-# https://github.com/Kukuliak-Dmytro/nutrition-tracker/settings/actions/runners/new
-./config.sh --url https://github.com/Kukuliak-Dmytro/nutrition-tracker --token <RUNNER_REGISTRATION_TOKEN> --name minipc-nutrition --labels self-hosted,minipc-nutrition --unattended
+# Run ad-hoc SQL on remote D1
+cd apps/api && npx wrangler d1 execute dvktrack-db --remote --command "SELECT count(*) FROM food_log_entries;"
 
-# 5. Install and start as systemd service
-sudo ./svc.sh install setup
-sudo ./svc.sh start
-sudo ./svc.sh status
-```
-
----
-
-## 7. Sequential CI/CD Pipeline (`.github/workflows/deploy.yml`)
-
-Save in `.github/workflows/deploy.yml`:
-
-```yaml
-name: CI/CD Pipeline & Deploy to Mini PC
-
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
-
-concurrency:
-  group: nutrition-tracker-deploy
-  cancel-in-progress: false
-
-jobs:
-  # ============================================================================
-  # Stage 1: Quality Checks (Runs on GitHub-hosted ubuntu-latest)
-  # ============================================================================
-  verify:
-    name: Lint & Type-Check
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: "yarn"
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Generate Prisma Client
-        run: npx prisma generate
-
-      - name: Lint
-        run: yarn lint
-
-      - name: Type-Check (TypeScript)
-        run: yarn typecheck
-
-  # ============================================================================
-  # Stage 2: Deploy to Mini PC (Runs ONLY if Stage 1 passes!)
-  # ============================================================================
-  deploy:
-    name: Deploy to Production
-    needs: [verify]
-    runs-on: [self-hosted, minipc-nutrition]
-
-    steps:
-      - name: Pull latest code, migrate DB and rebuild Docker containers
-        run: |
-          echo "🚀 Starting automated deployment on Mini PC..."
-          cd $HOME/projects/nutrition-tracker
-          git fetch origin main
-          git reset --hard origin/main
-          git clean -fd
-          
-          echo "📦 Running Prisma migrations..."
-          docker compose exec -T app npx prisma migrate deploy || true
-          
-          echo "🐳 Rebuilding containers..."
-          docker compose up -d --build
-          
-          echo "🧹 Pruning unused images..."
-          docker image prune -f
-          echo "✅ Deployment completed successfully!"
-```
-
----
-
-## 8. Useful Diagnostics & Maintenance Commands
-
-```bash
-# Check containers status
-ssh minipc "docker ps --filter name=nutrition"
-
-# View app logs
-ssh minipc "cd projects/nutrition-tracker && docker compose logs -f --tail 50 app"
-
-# View database logs
-ssh minipc "cd projects/nutrition-tracker && docker compose logs -f --tail 50 postgres"
-
-# Run Prisma migrations directly inside container
-ssh minipc "cd projects/nutrition-tracker && docker compose exec -T app npx prisma migrate deploy"
-
-# Check runner systemd service
+# Check Mini PC GitHub Actions runner service
 ssh minipc "systemctl status actions.runner.*nutrition*"
 
-# Healthcheck subdomain
-curl -Is https://track.dvkpowered.org
+# Production healthcheck (tests web -> Service Binding -> api -> D1)
+curl -s https://track.dvkpowered.org/api/health
 ```
+
+---
+
+## 7. Legacy Backup (`legacy-main`)
+
+The previous Next.js 15 + Docker + PostgreSQL + MinIO setup is archived on the `legacy-main` Git branch. Its Docker containers on `minipc` (`nutrition_tracker_*`) are stopped (`docker compose stop`) with volumes preserved as a cold backup.

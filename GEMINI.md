@@ -1,41 +1,46 @@
-# Nutrition Tracker — Architecture, Server & Deployment Guidelines
+# dvkTrack (Nutrition Tracker) — Architecture, Cloudflare Workers & Deployment Guidelines
 
-This project is a modern Next.js 15 web application with Prisma ORM and PostgreSQL for personal nutrition and meal tracking.
-Detailed server and deployment documentation is available in:
+This project is a TypeScript monorepo running on **Cloudflare Workers** as two decoupled edge applications:
+- **Web (`apps/web`)**: `vinext` (Vite + React 19 RSC/SSR + `next-intl` + Tailwind v4) — deployed as `dvktrack-web`.
+- **API (`apps/api`)**: `Hono` + Prisma WASM (`@prisma/adapter-d1`) + Cloudflare D1 + Cloudflare R2 + Vercel AI SDK (Gemini) — deployed as `dvktrack-api`.
+- **Shared (`packages/shared`)**: Zero-runtime Zod validation schemas & pure nutrition calculations (`@dvktrack/shared`).
+
+Detailed architecture & deployment documentation:
 - [`.agent/rules/deployment-and-server.md`](.agent/rules/deployment-and-server.md)
+- [`.agent/rules/project-structure.md`](.agent/rules/project-structure.md)
+- [`.agent/rules/design-system.md`](.agent/rules/design-system.md)
 
 ---
 
 ## Production, Infrastructure & Deployment Context
 
-- **Target Production URL**: `https://track.dvkpowered.org` (subdomain hosted on Cloudflare).
-- **GitHub Repository**: [https://github.com/Kukuliak-Dmytro/nutrition-tracker](https://github.com/Kukuliak-Dmytro/nutrition-tracker)
-- **Host Server (Mini PC)**:
-  - Shared physical Ubuntu Mini PC host (also hosts `vechornytsi`).
-  - SSH access: `ssh minipc` (user `setup`, LAN IP `192.168.0.103`).
-  - Project directory on server: `/home/setup/projects/nutrition-tracker`.
-  - Node.js runtime: Managed by NVM (`source ~/.nvm/nvm.sh` before node/yarn commands via SSH).
-- **Port Allocation & Conflict Prevention**:
-  - `vechornytsi` already occupies ports `3000` (app) and `5432` (db).
-  - **`nutrition-tracker` MUST strictly use:**
-    - App Web Port: `3001` (`127.0.0.1:3001:3000`)
-    - PostgreSQL Port: `5433` (`127.0.0.1:5433:5432`)
-    - Container names: `nutrition_tracker_app`, `nutrition_tracker_db`.
-- **Cloudflare Routing & Subdomain**:
-  - The server runs `cloudflared.service` (token at `/etc/cloudflared/token`).
-  - In Cloudflare Zero Trust: configure Public Hostname `track.dvkpowered.org` $\rightarrow$ `http://localhost:3001`.
+- **Production URL**: `https://track.dvkpowered.org` (Cloudflare Workers Custom Domain on `dvktrack-web`).
+- **GitHub Repository**: [https://github.com/Kukuliak-Dmytro/dvktrack](https://github.com/Kukuliak-Dmytro/dvktrack) (`git@github.com:Kukuliak-Dmytro/dvktrack.git`)
+- **Worker-to-Worker Communication**:
+  - `dvktrack-web` forwards all `/api/*` requests to `dvktrack-api` via Cloudflare **Service Binding** (`env.API.fetch(request)`) — zero network hop, zero CORS, same-origin `HttpOnly` cookies.
+  - End-to-end type safety via **Hono RPC** (`hc<AppType>` importing `type { AppType } from "@dvktrack/api/rpc"`).
+  - `dvktrack-web` holds **zero secrets** and zero DB/R2 bindings.
+- **Cloudflare Data & Storage**:
+  - **Database**: Cloudflare D1 (`dvktrack-db`, ID `67dc44d4-ca96-442a-a1ed-1bd0b8ed710e`). Migrations live in `apps/api/migrations/`.
+  - **Object Storage**: Cloudflare R2 (`dvktrack-bucket`, binding `BUCKET`). Images stored under `images/<userId>/<chatId>/<timestamp>-<uuid>.<ext>` and served via zero-copy streaming (`GET /api/storage/file`).
+- **Secrets Management (Infisical)**:
+  - Required API secrets (`AUTH_SECRET`, `GEMINI_API_KEY`) are declared in `apps/api/wrangler.jsonc` (`secrets.required`).
+  - **Local dev**: Zero-disk secrets injected into RAM via `infisical run --env=dev --path=/api -- ...` (no `.dev.vars` on disk).
+  - **Production**: Managed in Infisical (`prod` `/api`) and pushed automatically to `dvktrack-api` via **Infisical Secret Sync**.
 - **Git & Branching Strategy**:
-  - `dev`: Active development branch for new features and bug fixes.
-  - `main`: Production branch. Merged from `dev`. Pushing to `main` triggers automated CI/CD.
-  - Always verify with `yarn lint && yarn typecheck` before merging into `main`.
-- **CI/CD Pipeline (`.github/workflows/deploy.yml`)**:
-  - **Stage 1 (`verify`)**: Runs on `ubuntu-latest` (`yarn install --frozen-lockfile`, `npx prisma generate`, `yarn lint`, `yarn typecheck`).
-  - **Stage 2 (`deploy`)**: Runs on `[self-hosted, minipc-nutrition]` with `needs: [verify]`. If Stage 1 fails, deployment NEVER runs.
+  - `main`: Production Cloudflare Workers monorepo. Pushing to `main` triggers `.github/workflows/deploy-cf.yml`.
+  - `legacy-main`: Archived Next.js 15 + Docker/PostgreSQL monolith (containers stopped on Mini PC as cold backup).
+  - Always verify with `yarn typecheck` before pushing to `main`.
+- **CI/CD Pipeline (`.github/workflows/deploy-cf.yml`)**:
+  - Runs on `[self-hosted, minipc-nutrition]` (Mini PC runner with NVM): `yarn install --frozen-lockfile` → `yarn --cwd apps/api db:generate` → `yarn typecheck` → `yarn --cwd apps/api db:migrate:remote` → `yarn --cwd apps/api deploy` → `yarn --cwd apps/web deploy`.
 - **Key Operations Commands**:
-  - Check containers: `ssh minipc "docker ps --filter name=nutrition"`
-  - Container logs: `ssh minipc "cd projects/nutrition-tracker && docker compose logs -f --tail 50 app"`
-  - Run migrations on server: `ssh minipc "cd projects/nutrition-tracker && docker compose exec -T app npx prisma migrate deploy"`
-  - Check runner status: `ssh minipc "systemctl status actions.runner.*nutrition*"`
+  - Local full-stack dev (both workers + Infisical): `yarn dev`
+  - Local API only (port 4000): `yarn dev:api`
+  - Typecheck all 3 workspaces: `yarn typecheck`
+  - Apply D1 migrations locally / remote: `yarn db:migrate:local` / `yarn db:migrate:remote`
+  - Live production logs: `npx wrangler tail dvktrack-api`
+  - Instant rollback: `npx wrangler rollback` (from `apps/api` or `apps/web`)
+  - Check Mini PC runner status: `ssh minipc "systemctl status actions.runner.*nutrition*"`
 
 ---
 
@@ -44,6 +49,7 @@ Detailed server and deployment documentation is available in:
 1. **Simplicity Over Overengineering (KISS & YAGNI)**:
    - Solve the immediate requirement directly without speculative abstractions or redundant wrapper layers.
    - Choose straightforward, readable code over clever type gymnastics or premature optimizations.
+   - In Hono handlers and middlewares, name the Hono context parameter `context` (not `c` or `ctx`).
 
 2. **No Legacy Compatibility (Unless Explicitly Requested)**:
    - Do not retain backward compatibility for obsolete, refactored, or superseded code unless the user explicitly asks for it.

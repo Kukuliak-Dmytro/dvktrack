@@ -1,102 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# dvkTrack — Personal Nutrition & AI Meal Tracker
+
+Live at **[https://track.dvkpowered.org](https://track.dvkpowered.org)**
+
+A personal nutrition diary, recipe calculator, and multimodal AI food-logging assistant built as a **Cloudflare Workers monorepo** with zero single points of failure.
+
+---
+
+## Architecture
+
+- **`apps/web` (`dvktrack-web`)**: Frontend & SSR built with **[vinext](https://github.com/cloudflare/vinext)** (Vite + React 19 RSC/SSR + Tailwind CSS v4 + `next-intl` `uk`/`en` + TanStack Query + Zustand). Forwards `/api/*` to the API Worker via a Cloudflare **Service Binding**.
+- **`apps/api` (`dvktrack-api`)**: Edge REST & AI Streaming API built with **[Hono](https://hono.dev)**, **Prisma WASM** (`@prisma/adapter-d1`), **Cloudflare D1** (SQLite), **Cloudflare R2** (zero-copy image streaming), Web Crypto API auth, and **Vercel AI SDK** (Google Gemini).
+- **`packages/shared` (`@dvktrack/shared`)**: Isomorphic Zod schemas and nutrition math shared between browser and edge workers.
+- **Type-Safe RPC**: End-to-end TypeScript contracts via **Hono RPC** (`hc<AppType>`) with zero codegen.
+- **Secrets**: Managed in **Infisical** (zero-disk local injection via `infisical run` + automatic Secret Sync to Cloudflare Workers in production).
+
+---
 
 ## Prerequisites
 
-- Node.js 20.x or later
-- Docker Desktop (for local PostgreSQL database)
-- npm, yarn, pnpm, or bun
+- **Node.js** 22+ & **Yarn** 1.x
+- **Infisical CLI** (`npm install -g @infisical/cli`, logged in via `infisical login`)
+- **Cloudflare account** (for remote D1/R2 and deployments via `wrangler login`)
 
-## Getting Started
+---
 
-### 1. Install Dependencies
+## Local Development
 
 ```bash
-npm install
-# or
+# 1. Install all workspace dependencies
 yarn install
-# or
-pnpm install
-```
 
-### 2. Set Up Local Database
+# 2. Generate D1 Prisma Client & apply local D1 migrations
+yarn db:generate
+yarn db:migrate:local
 
-The project includes automated database setup scripts. Simply run:
-
-```bash
+# 3. Start BOTH Workers (vinext Web + Hono API via Service Binding) with Infisical secrets
 yarn dev
 ```
 
-This will automatically:
-- Check if Docker is installed
-- Start a PostgreSQL container if it doesn't exist
-- Wait for the database to be ready
-- Run database migrations
-- Generate Prisma Client
-- Start the development server
+Open **[http://localhost:3000](http://localhost:3000)** — `/uk` and `/en` are served by `vinext`, and `/api/*` routes directly to the local Hono Worker (`dvktrack-api`) with local Miniflare D1 & R2.
 
-**Manual Database Setup** (if needed):
+> To run only the API Worker standalone on port `4000`:
+> ```bash
+> yarn dev:api
+> ```
 
-```bash
-# Set up database (creates container, runs migrations)
-yarn setup:db
+---
 
-# Or manage the database manually:
-yarn db:start      # Start PostgreSQL container
-yarn db:stop       # Stop PostgreSQL container
-yarn db:restart    # Restart PostgreSQL container
-yarn db:migrate    # Run migrations only
-yarn db:generate   # Generate Prisma Client only
-yarn db:studio     # Open Prisma Studio (database GUI)
-yarn db:reset      # Reset database (WARNING: deletes all data)
-```
-
-### 3. Environment Variables
-
-The setup script will automatically create a `.env` file with the following default values:
-
-```
-DATABASE_URL="postgresql://nutrition_user:nutrition_password@localhost:5432/nutrition_tracker?schema=public"
-DIRECT_URL="postgresql://nutrition_user:nutrition_password@localhost:5432/nutrition_tracker?schema=public"
-```
-
-If you need to customize these values, edit the `.env` file after it's created.
-
-### 4. Run Development Server
+## Common Commands
 
 ```bash
-yarn dev
+# Typecheck all 3 workspaces (shared + api + web + Hono RPC contracts)
+yarn typecheck
+
+# Build web worker (vinext RSC + SSR + Client + Static Assets)
+yarn build
+
+# Apply D1 migrations locally / to remote Cloudflare D1
+yarn db:migrate:local
+yarn db:migrate:remote
+
+# Manual deploy (API first, then Web)
+yarn deploy:api
+yarn deploy:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-The database setup runs automatically before the dev server starts (via `predev` hook).
+## CI/CD & Branches
 
-## Database Management
-
-- **Container Name**: `nutrition-tracker-db`
-- **Port**: `5432`
-- **Database**: `nutrition_tracker`
-- **User**: `nutrition_user`
-- **Password**: `nutrition_password`
-
-You can check the container status with:
-```bash
-docker ps --filter "name=nutrition-tracker-db"
-```
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **`main`**: Production Cloudflare Workers monorepo. Pushing to `main` runs `.github/workflows/deploy-cf.yml` (typecheck → remote D1 migrations → deploy `dvktrack-api` → deploy `dvktrack-web`).
+- **`legacy-main`**: Archived Next.js 15 + Docker/PostgreSQL version.

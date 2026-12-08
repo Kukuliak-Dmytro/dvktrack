@@ -1,181 +1,92 @@
-# 📁 dvkTrack — Project Structure & Architectural Guidelines
+# dvkTrack — Project Structure & Architectural Guidelines
 
-This document details the codebase organization, data layer, AI engine, and component topology for **dvkTrack** (`nutrition-tracker`).
+This document details the monorepo topology, runtime boundaries, data layer, AI engine, and component organization for **dvkTrack**.
 
 ---
 
-## 1. Directory Topology
+## 1. Monorepo Topology
 
-```
-nutrition-tracker/
-├── .agent/
-│   └── rules/
-│       ├── design-system.md           # Fresh Herb Green palette, radius hierarchy, tokens
-│       ├── project-structure.md       # Architectural breakdown (this file)
-│       └── deployment-and-server.md   # Mini PC host, ports (3001/5433), CI/CD, tunnel
-├── .github/
-│   └── workflows/
-│       └── deploy.yml                 # Two-stage CI/CD: quality check -> Mini PC deploy
-├── prisma/
-│   ├── schema.prisma                  # PostgreSQL schema definitions & relations
-│   └── migrations/                    # Versioned SQL migration scripts
-├── public/                            # Static assets, PWA manifests, icons
-├── scripts/                           # Standalone database utilities & seeders
-├── utils/
-│   ├── calculations/                  # Nutrition math, macros, energy balance
-│   ├── prisma/
-│   │   └── prisma.ts                  # Shared PrismaClient instance & retry handlers
-│   └── schemas/                       # Zod validation schemas
-├── src/
-│   ├── i18n/                          # Routing & locale configuration (uk default, en)
-│   ├── messages/                      # Translation dictionaries (uk.json, en.json)
-│   ├── lib/
-│   │   ├── ai/                        # Dual AI Engine (Gemini + Local Ollama)
-│   │   │   ├── adapter.ts             # Hybrid model selector & provider adapter
-│   │   │   ├── tools.ts               # Function-calling tools for nutrition logging
-│   │   │   ├── system-prompt.ts       # Structured nutrition assistant system prompt
-│   │   │   └── logger.ts              # Latency, token, and call diagnostics
-│   │   ├── db/
-│   │   │   └── index.ts               # Clean export bridge to Prisma client
-│   │   ├── auth.ts                    # Session & authentication helpers
-│   │   ├── http.ts                    # Axios / fetch HTTP client utilities
-│   │   ├── queryClient.ts             # TanStack Query client configuration
-│   │   └── utils.ts                   # Class name mergers (clsx + twMerge)
-│   ├── components/                    # Component hierarchy
-│   │   ├── ui/                        # Atomic primitives (button, card, dialog, dvk-logo)
-│   │   ├── dashboard/                 # Food diary, daily goals, macro progress calendars
-│   │   ├── recipes/                   # Recipe builder, ingredient tables, nutrition view
-│   │   ├── ingredients/               # Custom and canonical food ingredient lists
-│   │   ├── ai/                        # Floating AI Assistant panel, tool cards, chat
-│   │   ├── forms/                     # Add/edit food, recipe update forms
-│   │   ├── layout/                    # AppShell, Header, ThemeSwitcher, LanguageSwitcher
-│   │   └── providers/                 # React Query, Theme, and i18n context providers
-│   └── app/                           # Next.js 15 App Router
-│       ├── api/                       # API Route Handlers
-│       │   ├── auth/                  # Register / login authentication endpoints
-│       │   ├── ai/                    # AI chat streaming and session persistence
-│       │   ├── dashboard/             # Daily overview and aggregated macro stats
-│       │   ├── food-log/              # Food entries CRUD and daily summaries
-│       │   ├── ingredients/           # Ingredient database search and CRUD
-│       │   ├── recipes/               # Recipe management and nutrition calculations
-│       │   └── goals/                 # Daily calorie and macro target settings
-│       ├── [locale]/                  # Localized page tree (uk / en)
-│       │   ├── (pages)/               # Grouped routes (dashboard, recipes, ingredients)
-│       │   └── layout.tsx             # Root localized HTML shell
-│       ├── hooks/                     # Custom React hooks (useFoodLog, useRecipes, etc.)
-│       ├── services/                  # API communication layer for client components
-│       ├── globals.css                # CSS variables, Tailwind tokens & color rules
-│       └── layout.tsx                 # Base HTML shell
-├── Dockerfile                         # Standalone multi-stage build (Node 22)
-├── docker-compose.yml                 # Service definitions (app: 3001, postgres: 5433, ollama)
-├── package.json                       # Scripts and project dependencies
-└── yarn.lock                          # Yarn dependency lockfile
+```text
+dvktrack/
+├── .agent/rules/
+│   ├── design-system.md           # Fresh Herb Green palette, radius hierarchy, tokens
+│   ├── project-structure.md       # Architectural breakdown (this file)
+│   └── deployment-and-server.md   # Cloudflare Workers, D1, R2, Infisical, CI/CD
+├── .github/workflows/
+│   └── deploy-cf.yml              # Verify + D1 migrate + deploy API & Web on Mini PC runner
+├── packages/
+│   └── shared/                    # @dvktrack/shared (Zero-runtime, pure TS + Zod)
+│       └── src/
+│           ├── schemas/           # Zod schemas: auth, ingredient, recipe, foodLog, goals, cookingHistory
+│           └── calculations/      # Pure nutrition & portion math
+├── apps/
+│   ├── api/                       # @dvktrack/api — Hono Worker (dvktrack-api)
+│   │   ├── prisma/schema.prisma   # SQLite/D1 schema (8 models, outputs to src/generated/prisma)
+│   │   ├── migrations/            # Versioned D1 SQL migrations (0001_init.sql, ...)
+│   │   ├── wrangler.jsonc         # D1, R2, vars, secrets.required, observability
+│   │   └── src/
+│   │       ├── index.ts           # Chained Hono app exporting `AppType` for Hono RPC
+│   │       ├── types.ts           # Explicit `ApiBindings` + `AppVariables` + `AppEnv`
+│   │       ├── lib/
+│   │       │   ├── db.ts          # Per-request PrismaClient over @prisma/adapter-d1 (WASM)
+│   │       │   ├── auth.ts        # Web Crypto API (PBKDF2-SHA256 100k + HMAC-SHA256)
+│   │       │   └── ai/            # Gemini adapter, 10 agent tools, system prompt, JSON logger
+│   │       ├── middleware/        # dbMiddleware, requireAuth, optionalAuth
+│   │       └── routes/            # auth, goals, dashboard, ingredients, recipes, food-log, storage, ai
+│   └── web/                       # @dvktrack/web — vinext Worker (dvktrack-web)
+│       ├── worker/index.ts        # Edge Gateway: /api/* -> env.API.fetch(), else vinext
+│       ├── vite.config.ts         # vinext + @cloudflare/vite-plugin (rsc/ssr + auxiliaryWorkers)
+│       ├── wrangler.jsonc         # Custom Domain track.dvkpowered.org + Service Binding `API`
+│       ├── i18n.ts                # next-intl request config
+│       ├── public/                # Static assets served by Cloudflare Static Assets
+│       └── src/
+│           ├── middleware.ts      # Locale routing (uk default, en)
+│           ├── i18n/ & messages/  # Locale config and uk.json / en.json dictionaries
+│           ├── lib/               # api-client.ts (Hono RPC hc<AppType>), queryClient.ts, utils.ts
+│           ├── stores/            # Zustand stores (useChatStore.ts)
+│           ├── components/        # ui, auth, dashboard, recipes, ingredients, ai, forms, layout, providers
+│           └── app/               # vinext App Router: [locale]/(pages)/*, hooks/*, services/*
+├── .infisical.yaml                # Infisical project link (no secrets)
+└── package.json                   # Yarn Workspaces root
 ```
 
 ---
 
-## 2. Next.js 15 App Router Architecture
+## 2. Runtime Boundaries & Package Rules
 
-dvkTrack leverages Next.js 15 with Turbopack and the App Router:
-
-### 2.1. Localization Routing (`src/app/[locale]/`)
-- Uses `next-intl` with standard prefixing.
-- Supported locales: `uk` (Ukrainian - **default**) and `en` (English).
-- Path resolution handled by `src/middleware.ts` and `src/i18n/routing.ts`.
-- Translation dictionaries live in `src/messages/uk.json` and `src/messages/en.json`. All user-facing strings must have corresponding keys in both files.
-
-### 2.2. API Route Handlers (`src/app/api/`)
-- Pure JSON REST endpoints providing full CRUD operations.
-- All handlers interact with the database through `prisma` and return standardized responses with error handling.
-- Key API endpoints:
-  - `POST /api/ai/chat`: Streams LLM responses with function calling for logging food and recipes.
-  - `GET/POST /api/food-log`: Fetches and records daily meal diary entries.
-  - `GET/POST /api/recipes`: Manages complex multi-ingredient recipes with automatic nutrition sum calculations.
-  - `GET/POST /api/ingredients`: Searches global and custom ingredients.
-  - `GET/PUT /api/goals`: Updates user-defined daily calorie and macro goals.
+1. **`packages/shared` (`@dvktrack/shared`)**:
+   - Strictly isomorphic (`"lib": ["ES2022"]` — no `dom`, no `@types/node`, no Prisma).
+   - JIT internal package exporting `.ts` entrypoints directly (`.`, `./schemas`, `./calculations`).
+2. **`apps/api` (`@dvktrack/api`)**:
+   - Runs in Cloudflare `workerd` V8 Isolates.
+   - **Per-request DB client**: `dbMiddleware` creates `new PrismaClient({ adapter: new PrismaD1(context.env.DB) })` via `src/generated/prisma/wasm` on each request — no module-level I/O singletons.
+   - **Method chaining**: All Hono routes MUST be chained (`.get(...).post(...)`) so `export type AppType = typeof routes` preserves full RPC inference.
+   - **Context naming**: Use `context` (not `c` or `ctx`) in Hono handlers and middlewares; call `context.executionCtx.waitUntil(...)` without destructuring.
+   - **Auth**: Pure Web Crypto API (`PBKDF2-SHA256` at 100,000 iterations + constant-time `HMAC-SHA256` verification) + `HttpOnly` `SameSite=Lax` cookies via `hono/cookie`.
+   - **R2 Storage**: Images uploaded to `images/<userId>/<chatId>/<timestamp>-<uuid>.<ext>` in `dvktrack-bucket` and served via zero-copy `new Response(object.body, { headers })`.
+   - **Logging**: Structured JSON logs via `console.log(JSON.stringify(...))` for Cloudflare Workers Logs (`observability.enabled` + `traces.enabled`).
+3. **`apps/web` (`@dvktrack/web`)**:
+   - Runs on `vinext` + Vite Environment API (`rsc`, `ssr`, `client`).
+   - Zero backend imports, zero DB/R2 bindings, zero secrets.
+   - All API calls use **Hono RPC** (`api` in `src/lib/api-client.ts`, importing `type { AppType } from "@dvktrack/api/rpc"` — 0 bytes of server code in client bundle).
 
 ---
 
-## 3. Prisma ORM & Database Layer
+## 3. Core Database Schema (`apps/api/prisma/schema.prisma`)
 
-PostgreSQL 16 runs in Docker container `nutrition_tracker_db` bound to host port `5433`.
-
-### 3.1. Database Connection & Client
-- Managed in `utils/prisma/prisma.ts` with connection pooling and automated retry handling for transient disconnects.
-- Exported cleanly for application modules via `src/lib/db/index.ts`.
-
-### 3.2. Core Schema Models (`prisma/schema.prisma`)
-
-1. **`User`**:
-   - Stores account credentials, password hash, and relation to all personal data.
-   - Relations: `dailyGoal`, `recipes`, `foodLogEntries`, `ingredients`, `chatSessions`.
-
-2. **`Ingredient`**:
-   - Defines raw or packaged food items with macro-nutritional values per 100g: `caloriesPer100g`, `proteinPer100g`, `carbsPer100g`, `fatPer100g`, `fiberPer100g`.
-   - Supports global common ingredients (`userId: null`, `isCustom: false`) and user-created custom entries.
-
-3. **`Recipe` & `RecipeIngredient`**:
-   - Represents compound meals with preparation descriptions, cooking times, target servings, and cooked weight.
-   - Joined to multiple ingredients via `RecipeIngredient` with specific `quantityGrams`.
-
-4. **`FoodLogEntry`**:
-   - Logs what a user consumed on a specific calendar `date` and `mealType` (`BREAKFAST`, `SNACK_1`, `LUNCH`, `SNACK_2`, `DINNER`).
-   - Links to either an `Ingredient` or a `Recipe` (or custom ad-hoc entry).
-   - Records calculated snapshot values for calories, protein, carbs, fat, and fiber.
-
-5. **`DailyGoal`**:
-   - Defines daily target calories, maintenance calorie baseline, and macro distributions (`protein`, `carbs`, `fat`, `fiber`).
-   - Goal types: `WEIGHT_LOSS`, `MUSCLE_GAIN`, `MAINTENANCE`.
-
-6. **`ChatSession` & `ChatMessage`**:
-   - Persists conversational interactions with the AI nutrition assistant, including tool call records and LLM responses.
+SQLite/D1 schema with 8 models:
+- **`User`**: `id`, `email`, `passwordHash` (`pbkdf2:<salt>:<hash>`), `name`.
+- **`Ingredient`**: Nutritional values per 100g (`calories`, `protein`, `carbs`, `fat`, `fiber`), global (`userId: null`) or custom.
+- **`Recipe` & `RecipeIngredient`**: Compound meals with servings, cooked weight, status (`RECENT` | `ARCHIVED`), favorite flag, and ingredient gram quantities.
+- **`FoodLogEntry`**: Daily meal entries (`BREAKFAST`, `SNACK_1`, `LUNCH`, `SNACK_2`, `DINNER`) with macro snapshot and optional R2 `imageUrl`.
+- **`DailyGoal`**: Target calories, maintenance baseline, goal type (`WEIGHT_LOSS`, `MUSCLE_GAIN`, `MAINTENANCE`), and macro targets.
+- **`ChatSession` & `ChatMessage`**: Persistent AI chat history with serialized JSON `toolCalls` and `imageUrl`.
 
 ---
 
-## 4. AI Engine Architecture (`src/lib/ai/`)
+## 4. AI Engine (`apps/api/src/lib/ai/`)
 
-dvkTrack features a flexible **hybrid LLM architecture** providing high-accuracy cloud analysis with offline-first local fallback.
-
-```mermaid
-flowchart TD
-    UserQuery["User Input / Photo Analysis"] --> Adapter["src/lib/ai/adapter.ts\n(getLLMModel)"]
-    Adapter --> CheckKey{"GOOGLE_GENERATIVE_AI_API_KEY\nprovided?"}
-    CheckKey -- "Yes (Cloud)" --> Gemini["Google Gemini\n(gemini-3.5-flash-lite)"]
-    CheckKey -- "No (Local)" --> Ollama["Local Ollama Client\n(nutrition-agent:3b)"]
-    Gemini --> Tools["Function Calling Tools\n(src/lib/ai/tools.ts)"]
-    Ollama --> Tools
-    Tools --> DB[(PostgreSQL Database)]
-```
-
-### 4.1. Model Adapter (`src/lib/ai/adapter.ts`)
-- **Primary Provider**: Google Gemini via `@ai-sdk/google`. Defaults to `gemini-3.5-flash-lite`.
-- **Fallback / Local Provider**: Ollama via `@ai-sdk/openai-compatible`. Connects to `http://ollama:11434` (Docker) or `http://127.0.0.1:11434` (Host) using model `nutrition-agent:3b`.
-- Automatic detection via `getActiveModelInfo()` surfaces the active provider to the UI.
-
-### 4.2. Tool Execution (`src/lib/ai/tools.ts`)
-The AI agent is equipped with type-safe tools using Zod schemas:
-- `searchIngredients`: Look up nutritional data for foods.
-- `logFoodItem`: Automatically insert entries into the user's food diary.
-- `createCustomRecipe`: Build multi-ingredient recipes with aggregated macros directly from conversational instructions.
-- `getDailyProgress`: Check remaining calories and macro ratios for the day.
-
-### 4.3. System Prompt & Guardrails (`src/lib/ai/system-prompt.ts`)
-- Instructs the agent to act as a certified nutrition assistant.
-- Strictly adheres to user locale (`uk` or `en`).
-- Formats meal suggestions with precise gram weights, calorie counts, and macro breakdowns.
-
----
-
-## 5. Components & UI Organization
-
-The component tree in `src/components/` follows domain-driven separation:
-
-- **`ui/`**: Base UI elements adhering to the unified design contract (40px/36px/32px button sizes, 14px/12px/10px/16px radiuses, `DvkLogo`, `DvkIcon`).
-- **`dashboard/`**: The core screen components:
-  - `DailyFoodDiary.tsx`: Meal sections grouped by breakfast, lunch, dinner, snacks.
-  - `DashboardStatsBanner.tsx`: Top overview of remaining calories and macro rings.
-  - `NutritionGoalChart.tsx`: Visual progress against maintenance and deficit thresholds.
-- **`recipes/`**: Recipe catalog, detail modal, cooking instructions, and macro percentages.
-- **`ingredients/`**: Searchable ingredient directory with quick filter tags.
-- **`ai/`**: Floating assistant trigger (`AIAssistantTrigger`), slide-out drawer (`AIChatSidebar`), and interactive tool execution previews (`AIToolCard`).
-- **`layout/`**: `AppShell`, persistent `Header`, `LanguageSwitcher`, and `ThemeSwitcher`.
+- **Provider**: Google Gemini via `@ai-sdk/google` (`createGoogleGenerativeAI({ apiKey: env.GEMINI_API_KEY })`, default `gemini-2.5-flash`).
+- **Streaming**: `POST /api/ai/chat` streams via `streamText(...).toUIMessageStreamResponse()` and persists assistant responses in the background via `context.executionCtx.waitUntil(...)`.
+- **Voice Transcription**: `POST /api/ai/transcribe` transcribes Ukrainian/English food descriptions using Gemini multimodal input.
+- **Agent Tools (`tools.ts`)**: 10 Zod-validated tools (`search_foods`, `get_available_dishes`, `create_ingredient`, `create_dish`, `log_food_entry`, `get_logged_meals`, `get_nutrition_goals`, `update_nutrition_goals`, `get_weight_loss_progress`, `get_nutrition_summary`, `delete_logged_meal`) receiving the per-request D1 `PrismaClient`.
