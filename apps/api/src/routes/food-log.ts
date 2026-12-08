@@ -32,8 +32,16 @@ export const foodLogRoute = new Hono<AppEnv>()
       });
     }
 
+    const nextDay = new Date(queryDate.getTime() + 24 * 60 * 60 * 1000);
+
     const entries = await context.var.db.foodLogEntry.findMany({
-      where: { userId, date: queryDate },
+      where: {
+        userId,
+        date: {
+          gte: queryDate,
+          lt: nextDay,
+        },
+      },
       include: {
         recipe: {
           select: { id: true, name: true, cookedWeightGrams: true, status: true },
