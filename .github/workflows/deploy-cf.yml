@@ -47,31 +47,23 @@ jobs:
         run: yarn --cwd apps/web build
 
   deploy:
-    name: Deploy D1 + API + Web to Cloudflare Workers
+    name: Deploy D1 + API + Web to Cloudflare Workers (Mini PC Runner)
     needs: [verify]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, minipc-nutrition]
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: yarn
+      - name: Install, Migrate D1 & Deploy Workers
+        shell: bash
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Generate D1 Prisma Client
-        run: yarn --cwd apps/api db:generate
-
-      - name: Apply D1 Migrations (remote)
-        run: yarn --cwd apps/api db:migrate:remote
-
-      - name: Deploy API Worker (dvktrack-api)
-        run: yarn --cwd apps/api deploy
-
-      - name: Build & Deploy Web Worker (dvktrack-web)
-        run: yarn --cwd apps/web deploy
+          yarn install --frozen-lockfile
+          yarn --cwd apps/api db:generate
+          yarn --cwd apps/api db:migrate:remote
+          yarn --cwd apps/api deploy
+          yarn --cwd apps/web deploy
