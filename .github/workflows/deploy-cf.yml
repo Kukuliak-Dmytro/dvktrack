@@ -17,38 +17,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
-    name: Verify Workspaces (shared, api, web)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: yarn
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Generate D1 Prisma Client
-        run: yarn --cwd apps/api db:generate
-
-      - name: Typecheck @dvktrack/shared
-        run: yarn --cwd packages/shared typecheck
-
-      - name: Typecheck @dvktrack/api
-        run: yarn --cwd apps/api typecheck
-
-      - name: Typecheck @dvktrack/web (including Hono RPC)
-        run: yarn --cwd apps/web typecheck
-
-      - name: Build @dvktrack/web (vinext)
-        run: yarn --cwd apps/web build
-
-  deploy:
-    name: Deploy D1 + API + Web to Cloudflare Workers (Mini PC Runner)
-    needs: [verify]
+  verify-and-deploy:
+    name: Verify & Deploy Cloudflare Workers (Mini PC)
     runs-on: [self-hosted, minipc-nutrition]
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -56,14 +26,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install, Migrate D1 & Deploy Workers
+      - name: Install, Verify & Deploy (D1 + API + Web)
         shell: bash
         run: |
+          set -e
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
           yarn install --frozen-lockfile
           yarn --cwd apps/api db:generate
+          yarn typecheck
+
           yarn --cwd apps/api db:migrate:remote
           yarn --cwd apps/api deploy
           yarn --cwd apps/web deploy
