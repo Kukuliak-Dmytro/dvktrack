@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  dailyGoal      DailyGoal?
+  recipes        Recipe[]
+  foodLogEntries FoodLogEntry[]
+  ingredients    Ingredient[]
+  chatSessions   ChatSession[]
+
+  @@map("users")
+}
+
+model Ingredient {
+  id              String   @id @default(uuid())
+  userId          String?  @map("user_id")
+  name            String   @unique
+  caloriesPer100g Float    @map("calories")
+  proteinPer100g  Float    @map("protein")
+  carbsPer100g    Float    @map("carbs")
+  fatPer100g      Float    @map("fat")
+  fiberPer100g    Float    @default(0) @map("fiber")
+  category        String?
+  isCustom        Boolean  @default(true) @map("is_custom")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user              User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeIngredients RecipeIngredient[]
+  foodLogEntries    FoodLogEntry[]
+
+  @@index([userId])
+  @@index([name])
+  @@index([category])
+  @@map("ingredients")
+}
+
+model Recipe {
+  id                String   @id @default(uuid())
+  userId            String?  @map("user_id")
+  name              String
+  description       String?
+  servings          Int      @default(1)
+  cookingTime       String?  @map("cooking_time")
+  cookedWeightGrams Float?   @map("cooked_weight_grams")
+  status            String   @default("RECENT") // RECENT | ARCHIVED
+  rating            Int?
+  isFavorite        Boolean  @default(false) @map("is_favorite")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user           User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredients    RecipeIngredient[]
+  foodLogEntries FoodLogEntry[]
+
+  @@index([userId])
+  @@index([name])
+  @@index([status])
+  @@index([isFavorite])
+  @@map("recipes")
+}
+
+model RecipeIngredient {
+  id            String @id @default(uuid())
+  recipeId      String @map("recipe_id")
+  ingredientId  String @map("ingredient_id")
+  quantityGrams Float  @map("quantity_grams")
+
+  recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@unique([recipeId, ingredientId])
+  @@index([ingredientId])
+  @@index([recipeId])
+  @@map("recipe_ingredients")
+}
+
+model FoodLogEntry {
+  id           String   @id @default(uuid())
+  userId       String?  @map("user_id")
+  date         DateTime
+  mealType     String   @map("meal_type") // BREAKFAST | SNACK_1 | LUNCH | SNACK_2 | DINNER
+  name         String
+  recipeId     String?  @map("recipe_id")
+  ingredientId String?  @map("ingredient_id")
+  weightGrams  Float?   @map("weight_grams")
+  calories     Float
+  protein      Float
+  carbs        Float
+  fat          Float
+  fiber        Float    @default(0)
+  imageUrl     String?  @map("image_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user       User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe     Recipe?     @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  ingredient Ingredient? @relation(fields: [ingredientId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([date])
+  @@index([date, mealType])
+  @@index([userId, date])
+  @@map("food_log_entries")
+}
+
+model DailyGoal {
+  id                  String   @id @default(uuid())
+  userId              String?  @unique @map("user_id")
+  goalType            String   @default("WEIGHT_LOSS") @map("goal_type") // WEIGHT_LOSS | MUSCLE_GAIN | MAINTENANCE
+  calories            Int      @default(2000)
+  maintenanceCalories Int      @default(2850) @map("maintenance_calories")
+  protein             Float    @default(120.0)
+  carbs               Float    @default(220.0)
+  fat                 Float    @default(65.0)
+  fiber               Float    @default(30.0)
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("daily_goals")
+}
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  userId    String        @map("user_id")
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String?       @default("New Chat")
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  messages  ChatMessage[]
+
+  @@index([userId])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id         String      @id @default(uuid())
+  sessionId  String      @map("session_id")
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role       String      // 'user' | 'assistant' | 'tool' | 'system'
+  content    String
+  imageUrl   String?     @map("image_url")
+  toolCalls  String?     @map("tool_calls") // JSON string
+  toolCallId String?     @map("tool_call_id")
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  @@index([sessionId])
+  @@map("chat_messages")
+}

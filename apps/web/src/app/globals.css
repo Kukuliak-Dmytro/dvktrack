@@ -1,0 +1,289 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Two backgrounds with interactive active states */
+  --bg-light: hsl(38, 22%, 96%);
+  --bg-light-active: hsl(38, 22%, 92%);
+  --bg-dark: hsl(38, 18%, 91%);
+  --bg-dark-active: hsl(38, 18%, 86%);
+
+  /* Borders: clean, active suffix */
+  --border: hsl(38, 15%, 84%);
+  --border-active: hsl(38, 15%, 72%);
+
+  /* Three ink colors */
+  --ink-primary: hsl(35, 15%, 12%);
+  --ink-secondary: hsl(35, 15%, 38%);
+  --ink-tertiary: hsl(35, 15%, 62%);
+
+  /* Border Radiuses based on element height */
+  --radius-lg: 16px;      /* Elements > 40px tall (inputs, modals, cards, 44px tab wrapper) */
+  --radius-default: 14px; /* 40px tall elements (default buttons) */
+  --radius: 14px;         /* Standard custom radius (40px elements) */
+  --radius-md: 12px;      /* 36px tall elements (md buttons, tabs) */
+  --radius-sm: 10px;      /* 32px tall elements (sm buttons) */
+
+  /* Spacings */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-4: 1rem;     /* 16px */
+  --space-6: 1.5rem;   /* 24px */
+  --space-12: 3rem;    /* 48px */
+  --space-16: 4rem;    /* 64px */
+
+  /* 2 Unified Shadows: shadow-sm (bottom only) & shadow-lg (omnidirectional 3D) */
+  --shadow-sm: 0 4px 6px -2px rgba(45, 35, 20, 0.08);
+  --shadow-lg: 0 0 16px 2px rgba(45, 35, 20, 0.08), 0 8px 24px -2px rgba(45, 35, 20, 0.12);
+
+  /* Functional Colors: 4 gradations per family (base, active, container, container-active) */
+  --accent-base: hsl(85, 49%, 48%);
+  --accent-active: hsl(85, 52%, 40%);
+  --accent-container: hsl(85, 45%, 94%);
+  --accent-container-active: hsl(85, 45%, 88%);
+  --accent: var(--accent-base);
+
+  --destructive-base: hsl(4, 78%, 54%);
+  --destructive-active: hsl(4, 78%, 46%);
+  --destructive-container: hsl(4, 78%, 94%);
+  --destructive-container-active: hsl(4, 78%, 88%);
+  --destructive: var(--destructive-base);
+
+  --warning-base: hsl(42, 95%, 48%);
+  --warning-active: hsl(42, 95%, 40%);
+  --warning-container: hsl(42, 95%, 92%);
+  --warning-container-active: hsl(42, 95%, 85%);
+  --warning: var(--warning-base);
+
+  --success-base: hsl(145, 65%, 40%);
+  --success-active: hsl(145, 65%, 33%);
+  --success-container: hsl(145, 65%, 93%);
+  --success-container-active: hsl(145, 65%, 87%);
+  --success: var(--success-base);
+}
+
+.dark,
+[data-theme="dark"] {
+  /* Dark theme rule: H and S remain unchanged, L_dark = 100 - L_light */
+  --bg-light: hsl(38, 22%, 4%);
+  --bg-light-active: hsl(38, 22%, 8%);
+  --bg-dark: hsl(38, 18%, 9%);
+  --bg-dark-active: hsl(38, 18%, 14%);
+
+  --border: hsl(38, 15%, 16%);
+  --border-active: hsl(38, 15%, 28%);
+
+  --ink-primary: hsl(35, 15%, 88%);
+  --ink-secondary: hsl(35, 15%, 62%);
+  --ink-tertiary: hsl(35, 15%, 38%);
+
+  /* 2 Unified Shadows: shadow-sm (bottom only) & shadow-lg (omnidirectional 3D) */
+  --shadow-sm: 0 4px 6px -2px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 0 20px 3px rgba(0, 0, 0, 0.55), 0 10px 30px -2px rgba(0, 0, 0, 0.75);
+
+  /* Accent (H: 83, S: 78%) - Obsidian Cyber Lime */
+  --accent-base: hsl(83, 78%, 55%);
+  --accent-active: hsl(83, 80%, 63%);
+  --accent-container: hsl(85, 45%, 8%);
+  --accent-container-active: hsl(85, 45%, 14%);
+  --accent: var(--accent-base);
+
+  /* Destructive (H: 4, S: 78%) */
+  --destructive-base: hsl(4, 78%, 46%);
+  --destructive-active: hsl(4, 78%, 54%);
+  --destructive-container: hsl(4, 78%, 6%);
+  --destructive-container-active: hsl(4, 78%, 12%);
+  --destructive: var(--destructive-base);
+
+  /* Warning (H: 42, S: 95%) */
+  --warning-base: hsl(42, 95%, 52%);
+  --warning-active: hsl(42, 95%, 60%);
+  --warning-container: hsl(42, 95%, 8%);
+  --warning-container-active: hsl(42, 95%, 15%);
+  --warning: var(--warning-base);
+
+  /* Success (H: 145, S: 65%) */
+  --success-base: hsl(145, 65%, 60%);
+  --success-active: hsl(145, 65%, 67%);
+  --success-container: hsl(145, 65%, 7%);
+  --success-container-active: hsl(145, 65%, 13%);
+  --success: var(--success-base);
+}
+
+@theme inline {
+  --color-bg-light: var(--bg-light);
+  --color-bg-light-active: var(--bg-light-active);
+  --color-bg-dark: var(--bg-dark);
+  --color-bg-dark-active: var(--bg-dark-active);
+
+  --color-border: var(--border);
+  --color-border-active: var(--border-active);
+
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-tertiary: var(--ink-tertiary);
+
+  --color-accent-base: var(--accent-base);
+  --color-accent-active: var(--accent-active);
+  --color-accent-container: var(--accent-container);
+  --color-accent-container-active: var(--accent-container-active);
+  --color-accent: var(--accent-base);
+
+  --color-destructive-base: var(--destructive-base);
+  --color-destructive-active: var(--destructive-active);
+  --color-destructive-container: var(--destructive-container);
+  --color-destructive-container-active: var(--destructive-container-active);
+  --color-destructive: var(--destructive-base);
+
+  --color-warning-base: var(--warning-base);
+  --color-warning-active: var(--warning-active);
+  --color-warning-container: var(--warning-container);
+  --color-warning-container-active: var(--warning-container-active);
+  --color-warning: var(--warning-base);
+
+  --color-success-base: var(--success-base);
+  --color-success-active: var(--success-active);
+  --color-success-container: var(--success-container);
+  --color-success-container-active: var(--success-container-active);
+  --color-success: var(--success-base);
+
+  /* Semantic UI mappings (shadcn / project utility classes) */
+  --color-background: var(--bg-light);
+  --color-foreground: var(--ink-primary);
+  --color-card: var(--bg-light);
+  --color-card-foreground: var(--ink-primary);
+  --color-popover: var(--bg-light);
+  --color-popover-foreground: var(--ink-primary);
+  --color-primary: var(--accent-base);
+  --color-primary-foreground: var(--bg-light);
+  --color-secondary: var(--bg-dark);
+  --color-secondary-foreground: var(--ink-primary);
+  --color-muted: var(--bg-dark);
+  --color-muted-foreground: var(--ink-secondary);
+  --color-accent-foreground: var(--ink-primary);
+  --color-destructive-foreground: var(--bg-light);
+  --color-input: var(--border);
+  --color-input-background: var(--bg-light);
+  --color-ring: var(--accent-base);
+
+  /* Chart & Sidebar mappings */
+  --color-chart-1: var(--accent-base);
+  --color-chart-2: var(--ink-primary);
+  --color-chart-3: var(--ink-secondary);
+  --color-chart-4: var(--ink-tertiary);
+  --color-chart-5: var(--border-active);
+
+  --color-sidebar: var(--bg-light);
+  --color-sidebar-foreground: var(--ink-primary);
+  --color-sidebar-primary: var(--accent-base);
+  --color-sidebar-primary-foreground: var(--bg-light);
+  --color-sidebar-accent: var(--bg-dark);
+  --color-sidebar-accent-foreground: var(--ink-primary);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--accent-base);
+
+  /* Semantic Nutrition Nutrients */
+  --color-calories: var(--accent-base);
+  --color-protein: var(--ink-primary);
+  --color-carbs: var(--ink-secondary);
+  --color-fat: var(--ink-tertiary);
+  --color-fiber: var(--border-active);
+
+  /* Semantic Status */
+  --color-status-deficit: var(--accent-base);
+  --color-status-maintenance: var(--warning-base);
+  --color-status-surplus: var(--destructive-base);
+
+  /* Radiuses from tokens */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-lg);
+
+  /* 2 Defined Shadows in theme */
+  --shadow-sm: var(--shadow-sm);
+  --shadow-lg: var(--shadow-lg);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-poppins), var(--font-inter), sans-serif;
+  }
+}
+
+@layer base {
+  h1 {
+    @apply text-2xl font-medium leading-normal;
+  }
+  h2 {
+    @apply text-xl font-medium leading-normal;
+  }
+  h3 {
+    @apply text-lg font-medium leading-normal;
+  }
+  h4 {
+    @apply text-base font-medium leading-normal;
+  }
+  p {
+    @apply text-base leading-normal;
+  }
+  label, button, input {
+    @apply text-base font-medium leading-normal;
+  }
+}
+
+/* Custom rounded utility */
+.rounded-custom {
+  border-radius: var(--radius);
+}
+
+/* 2 Defined Shadow Classes (shadow-sm: bottom only; shadow-lg: omnidirectional 3D) */
+.shadow-sm,
+.shadow-card {
+  box-shadow: var(--shadow-sm);
+}
+
+.shadow-lg,
+.shadow-card-hover {
+  box-shadow: var(--shadow-lg);
+}
+
+/* Clean scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-active);
+  border-radius: 8px;
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

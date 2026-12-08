@@ -1,0 +1,28 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "dvktrack-web",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "not_found_handling": "none"
+  },
+  "routes": [
+    {
+      "pattern": "track-cf.dvkpowered.org",
+      "custom_domain": true
+    }
+  ],
+  "services": [
+    {
+      "binding": "API",
+      "service": "dvktrack-api"
+    }
+  ]
+}

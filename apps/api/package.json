@@ -1,0 +1,36 @@
+{
+  "name": "@dvktrack/api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./rpc": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "infisical run --env=dev --path=/api -- wrangler dev --port 4000",
+    "dev:no-infisical": "wrangler dev --port 4000",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types",
+    "db:generate": "prisma generate --schema=prisma/schema.prisma",
+    "db:migrate:local": "wrangler d1 migrations apply dvktrack-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply dvktrack-db --remote"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.107",
+    "@ai-sdk/openai-compatible": "^3.0.79",
+    "@dvktrack/shared": "0.0.1",
+    "@google/generative-ai": "^0.24.1",
+    "@hono/zod-validator": "^0.7.4",
+    "@prisma/adapter-d1": "6.17.1",
+    "@prisma/client": "6.17.1",
+    "ai": "^7.0.154",
+    "hono": "^4.11.4",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "prisma": "6.17.1",
+    "typescript": "^5",
+    "wrangler": "^4"
+  }
+}

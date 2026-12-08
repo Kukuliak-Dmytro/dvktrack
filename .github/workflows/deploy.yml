@@ -3,7 +3,7 @@ name: CI/CD Pipeline & Deploy to Mini PC
 on:
   push:
     branches:
-      - main
+      - legacy-main
   workflow_dispatch:
 
 concurrency:
