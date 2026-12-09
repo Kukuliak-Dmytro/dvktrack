@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { convertToModelMessages, isStepCount, streamText } from "ai";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { convertToModelMessages, generateText, isStepCount, streamText } from "ai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { requireAuth } from "../middleware/auth";
 import { getActiveModelInfo, getLLMModel } from "../lib/ai/adapter";
 import { aiLogger } from "../lib/ai/logger";
@@ -16,45 +16,6 @@ Strict rules:
 1. Return ONLY the transcribed text verbatim.
 2. Do NOT add any preamble, conversational replies, polite remarks, quotation marks, or explanations.
 3. If the audio contains only silence, background noise, or no recognizable speech, return an empty string.`;
-
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function extractTranscriptionText(response: any): string {
-  try {
-    const parts = response?.candidates?.[0]?.content?.parts;
-    if (Array.isArray(parts)) {
-      const texts: string[] = [];
-      for (const part of parts) {
-        if (typeof part.text === "string" && part.text.trim()) {
-          texts.push(part.text.trim());
-        } else if (
-          part.audioTranscription &&
-          typeof part.audioTranscription.text === "string" &&
-          part.audioTranscription.text.trim()
-        ) {
-          texts.push(part.audioTranscription.text.trim());
-        }
-      }
-      if (texts.length > 0) return texts.join(" ");
-    }
-  } catch (err) {
-    console.error("[Transcribe] Error extracting parts:", err);
-  }
-  try {
-    return typeof response?.text === "function" ? response.text() : "";
-  } catch {
-    return "";
-  }
-}
 
 function canonicalArgsKey(args: unknown): string {
   if (!args || typeof args !== "object") return "";
@@ -144,50 +105,63 @@ export const aiRoute = new Hono<AppEnv>()
     return context.json({ success: true });
   })
   .post("/transcribe", requireAuth, async (context) => {
-    const formData = await context.req.formData();
-    const file = formData.get("audio");
-
-    if (!(file instanceof File) || file.size === 0) {
-      return context.json({ error: "Audio file is required" }, 400);
-    }
-
-    const apiKey = context.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
-      return context.json({ error: "GEMINI_API_KEY is not configured" }, 500);
-    }
-
-    const arrayBuffer = await file.arrayBuffer();
-    const base64Data = arrayBufferToBase64(arrayBuffer);
-    const mimeType = (file.type || "audio/webm").split(";")[0].trim() || "audio/webm";
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const promptParts = [
-      { inlineData: { mimeType, data: base64Data } },
-      { text: TRANSCRIBE_INSTRUCTION },
-    ];
-
-    let transcribedText = "";
+    const startTime = Date.now();
     try {
-      const primaryModel = genAI.getGenerativeModel({
-        model: context.env.GEMINI_TRANSCRIBE_MODEL || "gemini-2.5-flash",
+      const formData = await context.req.formData();
+      const file = formData.get("audio");
+
+      if (!(file instanceof File) || file.size === 0) {
+        return context.json({ error: "Audio file is required" }, 400);
+      }
+
+      const apiKey = context.env.GEMINI_API_KEY?.trim();
+      if (!apiKey) {
+        return context.json({ error: "GEMINI_API_KEY is not configured" }, 500);
+      }
+
+      const audioBytes = new Uint8Array(await file.arrayBuffer());
+      const mimeType = (file.type || "audio/webm").split(";")[0].trim() || "audio/webm";
+      const modelName = context.env.GEMINI_TRANSCRIBE_MODEL || context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+      const google = createGoogleGenerativeAI({ apiKey });
+
+      const { text } = await generateText({
+        model: google(modelName),
+        system: TRANSCRIBE_INSTRUCTION,
+        abortSignal: AbortSignal.timeout(25_000),
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "file", data: audioBytes, mediaType: mimeType },
+              { type: "text", text: "Transcribe this audio." },
+            ],
+          },
+        ],
       });
-      const response = await primaryModel.generateContent(promptParts);
-      transcribedText = extractTranscriptionText(response.response);
-    } catch {
-      const fallbackModel = genAI.getGenerativeModel({
-        model: context.env.GEMINI_MODEL || "gemini-2.5-flash",
+
+      const cleanText = text
+        .trim()
+        .replace(/^["'«»]+|["'«»]+$/g, "")
+        .replace(/^Транскрипція:\s*/i, "")
+        .trim();
+
+      aiLogger.logOutput({
+        userId: context.var.userId,
+        text: `[transcribe ${file.size}B ${mimeType}] ${cleanText}`,
+        toolCallsCount: 0,
+        durationMs: Date.now() - startTime,
       });
-      const response = await fallbackModel.generateContent(promptParts);
-      transcribedText = extractTranscriptionText(response.response);
+
+      return context.json({ text: cleanText });
+    } catch (error) {
+      aiLogger.logError({
+        userId: context.var.userId,
+        error,
+        context: "POST /api/ai/transcribe",
+      });
+      const message = error instanceof Error ? error.message : "Transcription failed";
+      return context.json({ error: message }, 500);
     }
-
-    const cleanText = transcribedText
-      .trim()
-      .replace(/^["'«»]+|["'«»]+$/g, "")
-      .replace(/^Транскрипція:\s*/i, "")
-      .trim();
-
-    return context.json({ text: cleanText });
   })
   .post("/chat", requireAuth, async (context) => {
     const userId = context.var.userId;
