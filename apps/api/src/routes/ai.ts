@@ -365,6 +365,14 @@ export const aiRoute = new Hono<AppEnv>()
         }
         return {};
       },
+      onError: ({ error }) => {
+        aiLogger.logError({
+          sessionId: currentSessionId,
+          userId,
+          error,
+          context: "streamText.onError",
+        });
+      },
       onStepFinish: (step) => {
         if (step.toolCalls?.length) {
           for (const tc of step.toolCalls) {

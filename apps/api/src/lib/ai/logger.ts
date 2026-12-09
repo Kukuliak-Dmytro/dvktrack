@@ -86,14 +86,31 @@ export const aiLogger = {
     });
   },
   logError(params: ErrorLogParams) {
+    const err = params.error;
+    const formatted =
+      err instanceof Error
+        ? (() => {
+            const apiErr = err as Error & {
+              statusCode?: number;
+              url?: string;
+              responseBody?: string;
+              data?: unknown;
+            };
+            return {
+              name: apiErr.name,
+              message: apiErr.message,
+              statusCode: apiErr.statusCode,
+              url: apiErr.url,
+              responseBody: apiErr.responseBody,
+              data: apiErr.data,
+            };
+          })()
+        : err;
     emit("ERROR", {
       sessionId: params.sessionId,
       userId: params.userId,
       context: params.context,
-      error:
-        params.error instanceof Error
-          ? { message: params.error.message, stack: params.error.stack }
-          : params.error,
+      error: formatted,
     });
   },
 };

@@ -18,8 +18,8 @@
     }
   },
   "vars": {
-    "GEMINI_MODEL": "gemini-2.5-flash",
-    "GEMINI_TRANSCRIBE_MODEL": "gemini-2.5-flash"
+    "GEMINI_MODEL": "gemini-3.5-flash-lite",
+    "GEMINI_TRANSCRIBE_MODEL": "gemini-3.5-flash-lite"
   },
   "secrets": {
     "required": ["AUTH_SECRET", "GEMINI_API_KEY"]
