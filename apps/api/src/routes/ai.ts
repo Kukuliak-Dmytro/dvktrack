@@ -259,7 +259,23 @@ export const aiRoute = new Hono<AppEnv>()
     });
     const model = getLLMModel(context.env);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const modelMessages = await convertToModelMessages(messages as any);
+    const rawModelMessages = await convertToModelMessages(messages as any);
+
+    // Sanitize historical messages for Gemini's strict turn ordering:
+    // strip dangling tool-call / tool-result turns from prior or failed turns.
+    const modelMessages = rawModelMessages
+      .map((msg) => {
+        if (msg.role === "tool") return null;
+        if (msg.role === "assistant" && Array.isArray(msg.content)) {
+          const textParts = msg.content.filter(
+            (part) => part.type === "text" && typeof part.text === "string" && part.text.trim().length > 0
+          );
+          if (textParts.length === 0) return null;
+          return { ...msg, content: textParts };
+        }
+        return msg;
+      })
+      .filter((m): m is NonNullable<typeof m> => m !== null);
 
     if (allImageDataUrls.length > 0) {
       const lastUserIndex = modelMessages.findLastIndex((m) => m.role === "user");
@@ -327,7 +343,7 @@ export const aiRoute = new Hono<AppEnv>()
           );
 
           if (hadConsecutiveDuplicate || stepNumber >= 14) {
-            return { toolChoice: "none", activeTools: [] };
+            return { activeTools: [] };
           }
 
           if (executedZeroArgTools.length > 0) {
