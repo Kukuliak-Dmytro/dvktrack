@@ -11,23 +11,18 @@ import {
 export function getAgentTools(prisma: PrismaClient, userId: string, options?: { defaultImageUrl?: string | null }) {
   return {
     search_foods: tool({
-      description: "РџРѕС€СѓРє РїСЂРѕРґСѓРєС‚С–РІ С‚Р° СЃС‚СЂР°РІ Сѓ Р±Р°Р·С– Р·Р° РЅР°Р·РІРѕСЋ.",
+      description: "Пошук продуктів та страв у базі за назвою.",
       inputSchema: z.object({
-        query: z.string().describe("РќР°Р·РІР° РґР»СЏ РїРѕС€СѓРєСѓ"),
+        query: z.string().describe("Назва для пошуку"),
       }),
       execute: async ({ query }: { query: string }) => {
         try {
           const kw = extractSearchKeywords(query);
-          const [ingredients, recipes] = await Promise.all([
+          const [allIngredients, allRecipes] = await Promise.all([
             prisma.ingredient.findMany({
               where: {
-                OR: [
-                  { name: { contains: query} },
-                  ...kw.map((k) => ({ name: { contains: k } })),
-                ],
-                AND: [{ OR: [{ userId: null }, { userId }] }],
+                OR: [{ userId: null }, { userId }],
               },
-              take: 8,
               select: {
                 id: true,
                 name: true,
@@ -40,40 +35,44 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               },
             }),
             prisma.recipe.findMany({
-              where: {
-                userId,
-                OR: [
-                  { name: { contains: query} },
-                  ...kw.map((k) => ({ name: { contains: k } })),
-                ],
-              },
-              take: 6,
-              include: {
-                ingredients: {
-                  include: {
-                    ingredient: true,
-                  },
-                },
+              where: { userId },
+              select: {
+                id: true,
+                name: true,
               },
             }),
           ]);
 
-          const score = (name: string) => {
-            const lower = name.toLowerCase();
-            let s = 0;
-            if (lower === query.toLowerCase()) s += 10;
-            if (lower.includes(query.toLowerCase())) s += 5;
-            for (const k of kw) {
-              if (lower.includes(k)) s += 2;
-            }
-            return s;
-          };
+          const ingredients = allIngredients
+            .map((ing) => ({ ing, s: scoreNameMatch(ing.name, query, kw) }))
+            .filter((x) => x.s > 0)
+            .sort((a, b) => b.s - a.s)
+            .slice(0, 5)
+            .map((x) => x.ing);
 
-          ingredients.sort((a, b) => score(b.name) - score(a.name));
-          recipes.sort((a, b) => score(b.name) - score(a.name));
+          const matchedRecipeIds = allRecipes
+            .map((r) => ({ id: r.id, s: scoreNameMatch(r.name, query, kw) }))
+            .filter((x) => x.s > 0)
+            .sort((a, b) => b.s - a.s)
+            .slice(0, 5)
+            .map((x) => x.id);
+
+          const recipes = matchedRecipeIds.length > 0
+            ? await prisma.recipe.findMany({
+                where: { id: { in: matchedRecipeIds } },
+                include: {
+                  ingredients: {
+                    include: {
+                      ingredient: true,
+                    },
+                  },
+                },
+              })
+            : [];
+          recipes.sort((a, b) => matchedRecipeIds.indexOf(a.id) - matchedRecipeIds.indexOf(b.id));
 
           return {
-            ingredients: ingredients.slice(0, 5).map((ing) => ({
+            ingredients: ingredients.map((ing) => ({
               id: ing.id,
               name: ing.name,
               caloriesPer100g: Number(ing.caloriesPer100g),
@@ -109,14 +108,14 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("search_foods tool error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РІРёРєРѕРЅР°С‚Рё РїРѕС€СѓРє Сѓ Р±Р°Р·С– РґР°РЅРёС…" };
+          return { error: "Не вдалося виконати пошук у базі даних" };
         }
       },
     }),
 
     get_available_dishes: tool({
       description:
-        "РћС‚СЂРёРјСѓС” СЃРїРёСЃРѕРє РїСЂРёРіРѕС‚РѕРІР°РЅРёС… СЃС‚СЂР°РІ С– Р·Р°Р»РёС€РєС–РІ С—Р¶С– РІ С…РѕР»РѕРґРёР»СЊРЅРёРєСѓ (С‰Рѕ Р»РёС€РёР»РѕСЃСЏ, С‰Рѕ С” Р· С—Р¶С–, С‰Рѕ РЅРµ РґРѕС—РІ).",
+        "Отримує список приготованих страв і залишків їжі в холодильнику (що лишилося, що є з їжі, що не доїв).",
       inputSchema: z.object({}),
       execute: async () => {
         try {
@@ -163,22 +162,22 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("get_available_dishes error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РѕС‚СЂРёРјР°С‚Рё СЃРїРёСЃРѕРє РґРѕСЃС‚СѓРїРЅРёС… СЃС‚СЂР°РІ" };
+          return { error: "Не вдалося отримати список доступних страв" };
         }
       },
     }),
 
     create_ingredient: tool({
       description:
-        "РЎС‚РІРѕСЂСЋС” РЅРѕРІРёР№ Р±Р°Р·РѕРІРёР№ С–РЅРіСЂРµРґС–С”РЅС‚ Сѓ Р±С–Р±Р»С–РѕС‚РµС†С– РєРѕСЂРёСЃС‚СѓРІР°С‡Р° Р· РІРєР°Р·Р°РЅРЅСЏРј РљР‘Р–Р’ РЅР° 100 РіСЂР°РјС–РІ. Р’РРљР›РРљРђРўР РўР†Р›Р¬РљР РєРѕР»Рё РєРѕСЂРёСЃС‚СѓРІР°С‡ РџР РЇРњРћ РїРѕРїСЂРѕСЃРёРІ СЃС‚РІРѕСЂРёС‚Рё Р°Р±Рѕ РґРѕРґР°С‚Рё РЅРѕРІРёР№ РїСЂРѕРґСѓРєС‚ РґРѕ Р±Р°Р·Рё. Р—Р°Р±РѕСЂРѕРЅРµРЅРѕ РІРёРєР»РёРєР°С‚Рё Р±РµР· РїСЂСЏРјРѕРіРѕ РїСЂРѕС…Р°РЅРЅСЏ РєРѕСЂРёСЃС‚СѓРІР°С‡Р°.",
+        "Створює новий базовий інгредієнт у бібліотеці користувача з вказанням КБЖВ на 100 грамів. ВИКЛИКАТИ ТІЛЬКИ коли користувач ПРЯМО попросив створити або додати новий продукт до бази. Заборонено викликати без прямого прохання користувача.",
       inputSchema: z.object({
-        name: z.string().describe("РќР°Р·РІР° РїСЂРѕРґСѓРєС‚Сѓ"),
-        caloriesPer100g: z.number().describe("РљР°Р»РѕСЂС–Р№РЅС–СЃС‚СЊ РЅР° 100Рі"),
-        proteinPer100g: z.number().describe("Р‘С–Р»РєРё РЅР° 100Рі"),
-        carbsPer100g: z.number().describe("Р’СѓРіР»РµРІРѕРґРё РЅР° 100Рі"),
-        fatPer100g: z.number().describe("Р–РёСЂРё РЅР° 100Рі"),
-        fiberPer100g: z.number().optional().default(0).describe("РљР»С–С‚РєРѕРІРёРЅР° РЅР° 100Рі"),
-        category: z.string().optional().default("Р†РЅС€Рµ").describe("РљР°С‚РµРіРѕСЂС–СЏ РїСЂРѕРґСѓРєС‚Сѓ"),
+        name: z.string().describe("Назва продукту"),
+        caloriesPer100g: z.number().describe("Калорійність на 100г"),
+        proteinPer100g: z.number().describe("Білки на 100г"),
+        carbsPer100g: z.number().describe("Вуглеводи на 100г"),
+        fatPer100g: z.number().describe("Жири на 100г"),
+        fiberPer100g: z.number().optional().default(0).describe("Клітковина на 100г"),
+        category: z.string().optional().default("Інше").describe("Категорія продукту"),
       }),
       execute: async (args: {
         name: string;
@@ -192,7 +191,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         try {
           const existing = await prisma.ingredient.findFirst({
             where: {
-              name: { equals: args.name},
+              name: { equals: args.name },
               OR: [{ userId: null }, { userId }],
             },
           });
@@ -202,7 +201,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               id: existing.id,
               name: existing.name,
               created: false,
-              message: "РџСЂРѕРґСѓРєС‚ СѓР¶Рµ С–СЃРЅСѓС” РІ Р±Р°Р·С– РґР°РЅРёС…",
+              message: "Продукт уже існує в базі даних",
             };
           }
 
@@ -215,7 +214,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               carbsPer100g: args.carbsPer100g,
               fatPer100g: args.fatPer100g,
               fiberPer100g: args.fiberPer100g ?? 0,
-              category: args.category ?? "Р†РЅС€Рµ",
+              category: args.category ?? "Інше",
               isCustom: true,
             },
           });
@@ -227,33 +226,33 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("create_ingredient tool error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ СЃС‚РІРѕСЂРёС‚Рё С–РЅРіСЂРµРґС–С”РЅС‚" };
+          return { error: "Не вдалося створити інгредієнт" };
         }
       },
     }),
     create_dish: tool({
       description:
-        "РЎС‚РІРѕСЂСЋС” РЅРѕРІСѓ СЃС‚СЂР°РІСѓ (СЂРµС†РµРїС‚) Р·С– СЃРїРёСЃРєСѓ С–РЅРіСЂРµРґС–С”РЅС‚С–РІ С‚Р° С„С–РЅР°Р»СЊРЅРѕС— РІР°РіРё РіРѕС‚РѕРІРѕС— СЃС‚СЂР°РІРё (cookedWeightGrams). Р’РёРєРѕСЂРёСЃС‚РѕРІСѓР№ С†РµР№ С–РЅСЃС‚СЂСѓРјРµРЅС‚, РєРѕР»Рё РєРѕСЂРёСЃС‚СѓРІР°С‡ РїСЂРѕСЃРёС‚СЊ СЃС‚РІРѕСЂРёС‚Рё/Р·Р±РµСЂРµРіС‚Рё СЃС‚СЂР°РІСѓ, РґР°С” СЃРїРёСЃРѕРє С–РЅРіСЂРµРґС–С”РЅС‚С–РІ Р°Р±Рѕ РІРєР°Р·СѓС” РІР°РіСѓ РіРѕС‚РѕРІРѕС— СЃС‚СЂР°РІРё.",
+        "Створює нову страву (рецепт) зі списку інгредієнтів та фінальної ваги готової страви (cookedWeightGrams). Використовуй цей інструмент, коли користувач просить створити/зберегти страву, дає список інгредієнтів або вказує вагу готової страви.",
       inputSchema: z.object({
-        name: z.string().describe("РќР°Р·РІР° СЃС‚СЂР°РІРё"),
+        name: z.string().describe("Назва страви"),
         cookedWeightGrams: z
           .number()
-          .describe("Р¤С–РЅР°Р»СЊРЅР° РІР°РіР° РіРѕС‚РѕРІРѕС— СЃС‚СЂР°РІРё РІ РіСЂР°РјР°С… РїС–СЃР»СЏ РїСЂРёРіРѕС‚СѓРІР°РЅРЅСЏ"),
+          .describe("Фінальна вага готової страви в грамах після приготування"),
         description: z
           .string()
           .optional()
-          .describe("РћРїРёСЃ Р°Р±Рѕ СЃРїРѕСЃС–Р± РїСЂРёРіРѕС‚СѓРІР°РЅРЅСЏ"),
-        servings: z.number().optional().default(1).describe("РљС–Р»СЊРєС–СЃС‚СЊ РїРѕСЂС†С–Р№"),
+          .describe("Опис або спосіб приготування"),
+        servings: z.number().optional().default(1).describe("Кількість порцій"),
         ingredients: z
           .array(
             z.object({
-              name: z.string().describe("РќР°Р·РІР° С–РЅРіСЂРµРґС–С”РЅС‚Р°"),
-              quantityGrams: z.number().describe("Р’Р°РіР° СЃРёСЂРѕРіРѕ С–РЅРіСЂРµРґС–С”РЅС‚Р° РІ РіСЂР°РјР°С…"),
-              ingredientId: z.string().optional().describe("ID С–РЅРіСЂРµРґС–С”РЅС‚Р° Сѓ Р±Р°Р·С– СЏРєС‰Рѕ РІС–РґРѕРјРёР№"),
+              name: z.string().describe("Назва інгредієнта"),
+              quantityGrams: z.number().describe("Вага сирого інгредієнта в грамах"),
+              ingredientId: z.string().optional().describe("ID інгредієнта у базі якщо відомий"),
             })
           )
           .min(1)
-          .describe("РЎРїРёСЃРѕРє С–РЅРіСЂРµРґС–С”РЅС‚С–РІ СЃС‚СЂР°РІРё Р· С—С…РЅСЊРѕСЋ СЃРёСЂРѕСЋ РІР°РіРѕСЋ РІ РіСЂР°РјР°С…"),
+          .describe("Список інгредієнтів страви з їхньою сирою вагою в грамах"),
       }),
       execute: async (args: {
         name: string;
@@ -273,18 +272,18 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
             name: string;
           }> = [];
 
+          const existingIngredients = await prisma.ingredient.findMany({
+            where: { OR: [{ userId: null }, { userId }] },
+            select: { id: true, name: true },
+          });
+
           for (const item of args.ingredients) {
             let matchedId = item.ingredientId;
             if (!matchedId) {
-              const matched = await prisma.ingredient.findFirst({
-                where: {
-                  OR: [
-                    { name: { equals: item.name} },
-                    { name: { contains: item.name} },
-                  ],
-                  AND: [{ OR: [{ userId: null }, { userId }] }],
-                },
-              });
+              const targetLower = item.name.toLowerCase();
+              const matched =
+                existingIngredients.find((i) => i.name.toLowerCase() === targetLower) ??
+                existingIngredients.find((i) => i.name.toLowerCase().includes(targetLower));
               if (matched) {
                 matchedId = matched.id;
               } else {
@@ -297,11 +296,12 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
                     carbsPer100g: 15,
                     fatPer100g: 2,
                     fiberPer100g: 1,
-                    category: "Р†РЅС€Рµ",
+                    category: "Інше",
                     isCustom: true,
                   },
                 });
                 matchedId = newIng.id;
+                existingIngredients.push({ id: newIng.id, name: newIng.name });
               }
             }
 
@@ -363,31 +363,31 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("create_dish tool error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ СЃС‚РІРѕСЂРёС‚Рё СЃС‚СЂР°РІСѓ" };
+          return { error: "Не вдалося створити страву" };
         }
       },
     }),
 
     log_food_entry: tool({
-      description: "Р—Р°РїРёСЃСѓС” СЃРїРѕР¶РёС‚Сѓ С—Р¶Сѓ РєРѕСЂРёСЃС‚СѓРІР°С‡Р° Р·Р° РѕР±СЂР°РЅРёР№ РїСЂРёР№РѕРј С‚Р° РґР°С‚Сѓ.",
+      description: "Записує спожиту їжу користувача за обраний прийом та дату.",
       inputSchema: z.object({
         date: z.string().describe("YYYY-MM-DD"),
         mealType: z
           .enum(["BREAKFAST", "SNACK_1", "LUNCH", "SNACK_2", "DINNER"])
           .describe("BREAKFAST | SNACK_1 | LUNCH | SNACK_2 | DINNER"),
-        imageUrl: z.string().optional().describe("URL С„РѕС‚РѕРіСЂР°С„С–С— СЃС‚СЂР°РІРё РІ СЃС…РѕРІРёС‰С–"),
+        imageUrl: z.string().optional().describe("URL фотографії страви в сховищі"),
         items: z.array(
           z.object({
-            name: z.string().describe("РќР°Р·РІР°"),
-            weightGrams: z.number().describe("Р’Р°РіР° РІ РіСЂР°РјР°С…"),
-            calories: z.number().optional().describe("РљР°Р»РѕСЂС–С—"),
-            protein: z.number().optional().describe("Р‘С–Р»РєРё"),
-            carbs: z.number().optional().describe("Р’СѓРіР»РµРІРѕРґРё"),
-            fat: z.number().optional().describe("Р–РёСЂРё"),
+            name: z.string().describe("Назва"),
+            weightGrams: z.number().describe("Вага в грамах"),
+            calories: z.number().optional().describe("Калорії"),
+            protein: z.number().optional().describe("Білки"),
+            carbs: z.number().optional().describe("Вуглеводи"),
+            fat: z.number().optional().describe("Жири"),
             fiber: z.number().optional().default(0),
             ingredientId: z.string().optional(),
             recipeId: z.string().optional(),
-            imageUrl: z.string().optional().describe("URL С„РѕС‚РѕРіСЂР°С„С–С— РґР»СЏ РѕРєСЂРµРјРѕРіРѕ РїСЂРѕРґСѓРєС‚Сѓ"),
+            imageUrl: z.string().optional().describe("URL фотографії для окремого продукту"),
           })
         ),
       }),
@@ -461,57 +461,47 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
             // 2. If neither recipeId nor ingredientId, search recipes first by name using keywords
             if (!matchedRecipeId && !matchedIngredientId && weightGramsValid(item.weightGrams)) {
               const kw = extractSearchKeywords(item.name);
-              const candidates = await prisma.recipe.findMany({
-                where: {
-                  userId,
-                  OR: [
-                    { name: { contains: item.name} },
-                    ...kw.map((k) => ({ name: { contains: k } })),
-                  ],
-                },
-                include: {
-                  ingredients: {
-                    include: {
-                      ingredient: true,
-                    },
-                  },
-                },
-                take: 6,
+              const allRecipes = await prisma.recipe.findMany({
+                where: { userId },
+                select: { id: true, name: true },
               });
+              const bestRecipe = allRecipes
+                .map((r) => ({ id: r.id, s: scoreNameMatch(r.name, item.name, kw) }))
+                .filter((x) => x.s > 0)
+                .sort((a, b) => b.s - a.s)[0];
 
-              if (candidates.length > 0) {
-                const score = (name: string) => {
-                  const lower = name.toLowerCase();
-                  let s = 0;
-                  if (lower === item.name.toLowerCase()) s += 10;
-                  if (lower.includes(item.name.toLowerCase())) s += 5;
-                  for (const k of kw) {
-                    if (lower.includes(k)) s += 2;
-                  }
-                  return s;
-                };
-                candidates.sort((a, b) => score(b.name) - score(a.name));
-                const recipe = candidates[0];
-
-                matchedRecipeId = recipe.id;
+              if (bestRecipe) {
+                matchedRecipeId = bestRecipe.id;
                 if (calories === 0) {
-                  const totalNutrition = calculateRecipeNutritionData(recipe);
-                  const totalRawWeight = (recipe.ingredients || []).reduce(
-                    (sum, i) => sum + Number(i.quantityGrams),
-                    0
-                  );
-                  const cookedWeight = recipe.cookedWeightGrams
-                    ? Number(recipe.cookedWeightGrams)
-                    : totalRawWeight;
-                  const per100g = cookedWeight > 0
-                    ? calculateCookedNutritionPer100g(totalNutrition, cookedWeight)
-                    : totalNutrition;
-                  const portion = calculatePortionNutrition(per100g, item.weightGrams);
-                  calories = portion.calories;
-                  protein = portion.protein;
-                  carbs = portion.carbs;
-                  fat = portion.fat;
-                  fiber = portion.fiber;
+                  const recipe = await prisma.recipe.findUnique({
+                    where: { id: bestRecipe.id },
+                    include: {
+                      ingredients: {
+                        include: {
+                          ingredient: true,
+                        },
+                      },
+                    },
+                  });
+                  if (recipe) {
+                    const totalNutrition = calculateRecipeNutritionData(recipe);
+                    const totalRawWeight = (recipe.ingredients || []).reduce(
+                      (sum, i) => sum + Number(i.quantityGrams),
+                      0
+                    );
+                    const cookedWeight = recipe.cookedWeightGrams
+                      ? Number(recipe.cookedWeightGrams)
+                      : totalRawWeight;
+                    const per100g = cookedWeight > 0
+                      ? calculateCookedNutritionPer100g(totalNutrition, cookedWeight)
+                      : totalNutrition;
+                    const portion = calculatePortionNutrition(per100g, item.weightGrams);
+                    calories = portion.calories;
+                    protein = portion.protein;
+                    carbs = portion.carbs;
+                    fat = portion.fat;
+                    fiber = portion.fiber;
+                  }
                 }
               }
             }
@@ -523,30 +513,15 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
                 ing = await prisma.ingredient.findUnique({ where: { id: matchedIngredientId } });
               } else {
                 const kw = extractSearchKeywords(item.name);
-                const candidates = await prisma.ingredient.findMany({
-                  where: {
-                    OR: [
-                      { name: { contains: item.name} },
-                      ...kw.map((k) => ({ name: { contains: k } })),
-                    ],
-                    AND: [{ OR: [{ userId: null }, { userId }] }],
-                  },
-                  take: 6,
+                const allIngredients = await prisma.ingredient.findMany({
+                  where: { OR: [{ userId: null }, { userId }] },
                 });
-
-                if (candidates.length > 0) {
-                  const score = (name: string) => {
-                    const lower = name.toLowerCase();
-                    let s = 0;
-                    if (lower === item.name.toLowerCase()) s += 10;
-                    if (lower.includes(item.name.toLowerCase())) s += 5;
-                    for (const k of kw) {
-                      if (lower.includes(k)) s += 2;
-                    }
-                    return s;
-                  };
-                  candidates.sort((a, b) => score(b.name) - score(a.name));
-                  ing = candidates[0];
+                const bestIng = allIngredients
+                  .map((i) => ({ i, s: scoreNameMatch(i.name, item.name, kw) }))
+                  .filter((x) => x.s > 0)
+                  .sort((a, b) => b.s - a.s)[0];
+                if (bestIng) {
+                  ing = bestIng.i;
                 }
               }
 
@@ -606,7 +581,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           const allDayEntries = await prisma.foodLogEntry.findMany({
             where: {
               userId,
-              date: entryDate,
+              date: utcDayRange(entryDate),
             },
           });
 
@@ -632,16 +607,16 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("log_food_entry tool error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РїРёСЃР°С‚Рё РїСЂРёР№РѕРј С—Р¶С– РІ Р±Р°Р·Сѓ РґР°РЅРёС…" };
+          return { error: "Не вдалося записати прийом їжі в базу даних" };
         }
       },
     }),
 
     get_logged_meals: tool({
       description:
-        "РћС‚СЂРёРјСѓС” СЃРїРёСЃРѕРє СѓСЃС–С… СЃРїРѕР¶РёС‚РёС… СЃС‚СЂР°РІ С– СЂРѕР·СЂР°С…РѕРІР°РЅС– СЃСѓРјР°СЂРЅС– РљР‘Р–Р’ Р·Р° РѕР±СЂР°РЅСѓ РґР°С‚Сѓ.",
+        "Отримує список усіх спожитих страв і розраховані сумарні КБЖВ за обрану дату.",
       inputSchema: z.object({
-        date: z.string().describe("Р”Р°С‚Р° Сѓ С„РѕСЂРјР°С‚С– YYYY-MM-DD"),
+        date: z.string().describe("Дата у форматі YYYY-MM-DD"),
       }),
       execute: async ({ date }: { date: string }) => {
         try {
@@ -654,7 +629,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           const entries = await prisma.foodLogEntry.findMany({
             where: {
               userId,
-              date: targetDate,
+              date: utcDayRange(targetDate),
             },
             orderBy: { createdAt: "asc" },
           });
@@ -688,13 +663,13 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("get_logged_meals error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РѕС‚СЂРёРјР°С‚Рё Р·Р°РїРёСЃРё С…Р°СЂС‡СѓРІР°РЅРЅСЏ" };
+          return { error: "Не вдалося отримати записи харчування" };
         }
       },
     }),
 
     get_nutrition_goals: tool({
-      description: "РћС‚СЂРёРјСѓС” РїРѕС‚РѕС‡РЅС– С†С–Р»С– РєР°Р»РѕСЂС–Р№ С‚Р° Р‘Р–Р’ РєРѕСЂРёСЃС‚СѓРІР°С‡Р°.",
+      description: "Отримує поточні цілі калорій та БЖВ користувача.",
       inputSchema: z.object({}),
       execute: async () => {
         try {
@@ -713,15 +688,15 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           const weeklyKgChange = Math.round((Math.abs(plannedDailyDiff) * 7 / 7700) * 100) / 100;
 
           const strategyNames: Record<string, string> = {
-            WEIGHT_LOSS: "РЎС…СѓРґРЅРµРЅРЅСЏ (РґРµС„С–С†РёС‚)",
-            MUSCLE_GAIN: "РќР°Р±С–СЂ Рј'СЏР·РѕРІРѕС— РјР°СЃРё (РїСЂРѕС„С–С†РёС‚)",
-            MAINTENANCE: "РџС–РґС‚СЂРёРјРєР° РїРѕС‚РѕС‡РЅРѕС— РІР°РіРё (Р±Р°Р»Р°РЅСЃ)",
+            WEIGHT_LOSS: "Схуднення (дефіцит)",
+            MUSCLE_GAIN: "Набір м'язової маси (профіцит)",
+            MAINTENANCE: "Підтримка поточної ваги (баланс)",
           };
 
           return {
             hasGoal: Boolean(goal),
             goalType: goal?.goalType ?? "WEIGHT_LOSS",
-            strategyName: strategyNames[goal?.goalType ?? "WEIGHT_LOSS"] || "РЎС…СѓРґРЅРµРЅРЅСЏ",
+            strategyName: strategyNames[goal?.goalType ?? "WEIGHT_LOSS"] || "Схуднення",
             maintenanceCalories,
             targetCalories,
             plannedDailyDifferenceKcal: plannedDailyDiff,
@@ -735,21 +710,21 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("get_nutrition_goals error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РѕС‚СЂРёРјР°С‚Рё С†С–Р»С– С…Р°СЂС‡СѓРІР°РЅРЅСЏ" };
+          return { error: "Не вдалося отримати цілі харчування" };
         }
       },
     }),
 
     update_nutrition_goals: tool({
-      description: "РћРЅРѕРІР»СЋС” С†С–Р»С– С…Р°СЂС‡СѓРІР°РЅРЅСЏ РєРѕСЂРёСЃС‚СѓРІР°С‡Р° (РєР°Р»РѕСЂС–С—, РїС–РґС‚СЂРёРјРєСѓ, Р‘Р–Р’).",
+      description: "Оновлює цілі харчування користувача (калорії, підтримку, БЖВ).",
       inputSchema: z.object({
         goalType: z.enum(["WEIGHT_LOSS", "MUSCLE_GAIN", "MAINTENANCE"]).optional().describe("WEIGHT_LOSS | MUSCLE_GAIN | MAINTENANCE"),
-        calories: z.coerce.number().optional().describe("Р¦С–Р»СЊРѕРІС– РєР°Р»РѕСЂС–С—"),
-        maintenanceCalories: z.coerce.number().optional().describe("РљР°Р»РѕСЂС–С— РїС–РґС‚СЂРёРјРєРё"),
-        protein: z.coerce.number().optional().describe("Р‘С–Р»РєРё (Рі)"),
-        fat: z.coerce.number().optional().describe("Р–РёСЂРё (Рі)"),
-        carbs: z.coerce.number().optional().describe("Р’СѓРіР»РµРІРѕРґРё (Рі)"),
-        fiber: z.coerce.number().optional().describe("РљР»С–С‚РєРѕРІРёРЅР° (Рі)"),
+        calories: z.coerce.number().optional().describe("Цільові калорії"),
+        maintenanceCalories: z.coerce.number().optional().describe("Калорії підтримки"),
+        protein: z.coerce.number().optional().describe("Білки (г)"),
+        fat: z.coerce.number().optional().describe("Жири (г)"),
+        carbs: z.coerce.number().optional().describe("Вуглеводи (г)"),
+        fiber: z.coerce.number().optional().describe("Клітковина (г)"),
       }),
       execute: async (args: {
         goalType?: "WEIGHT_LOSS" | "MUSCLE_GAIN" | "MAINTENANCE";
@@ -791,14 +766,14 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("update_nutrition_goals error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РѕРЅРѕРІРёС‚Рё С†С–Р»С– С…Р°СЂС‡СѓРІР°РЅРЅСЏ" };
+          return { error: "Не вдалося оновити цілі харчування" };
         }
       },
     }),
 
     get_weight_loss_progress: tool({
       description:
-        "РћС‚СЂРёРјСѓС” РїСЂРѕРіСЂРµСЃ СЃС…СѓРґРЅРµРЅРЅСЏ, РІС‚СЂР°С‚Рё Р¶РёСЂСѓ (РєРі) С‚Р° СЃСѓРјР°СЂРЅРѕРіРѕ РґРµС„С–С†РёС‚Сѓ РєР°Р»РѕСЂС–Р№ РєРѕСЂРёСЃС‚СѓРІР°С‡Р° РІС–Рґ РїРѕС‡Р°С‚РєСѓ РІРµРґРµРЅРЅСЏ С‰РѕРґРµРЅРЅРёРєР°.",
+        "Отримує прогрес схуднення, втрати жиру (кг) та сумарного дефіциту калорій користувача від початку ведення щоденника.",
       inputSchema: z.object({}),
       execute: async () => {
         try {
@@ -861,18 +836,18 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
             cumulativeDeficitKcal: cumulativeMaintenanceDeficit,
             estimatedFatLossKg,
             status: cumulativeMaintenanceDeficit > 0 ? "DEFICIT" : (cumulativeMaintenanceDeficit < 0 ? "SURPLUS" : "MAINTENANCE"),
-            explanation: `Р—Р° ${totalDaysLogged} Р·Р°С„С–РєСЃРѕРІР°РЅРёС… РґРЅС–РІ РІРё СЃС‚РІРѕСЂРёР»Рё СЃСѓРјР°СЂРЅРёР№ РґРµС„С–С†РёС‚ ${cumulativeMaintenanceDeficit} РєРєР°Р» РІС–РґРЅРѕСЃРЅРѕ РїС–РґС‚СЂРёРјРєРё (${maintenanceCalories} РєРєР°Р»/РґРµРЅСЊ). Р РѕР·СЂР°С…СѓРЅРєРѕРІР° РІС‚СЂР°С‚Р° Р¶РёСЂСѓ: ~${estimatedFatLossKg} РєРі (1 РєРі Р¶РёСЂСѓ в‰€ 7700 РєРєР°Р» РґРµС„С–С†РёС‚Сѓ). Р’Р°С€Рµ СЃРµСЂРµРґРЅС” СЃРїРѕР¶РёРІР°РЅРЅСЏ: ${averageDailyCalories} РєРєР°Р»/РґРµРЅСЊ РїСЂРё РїР»Р°РЅС– ${targetCalories} РєРєР°Р»/РґРµРЅСЊ.`,
+            explanation: `За ${totalDaysLogged} зафіксованих днів ви створили сумарний дефіцит ${cumulativeMaintenanceDeficit} ккал відносно підтримки (${maintenanceCalories} ккал/день). Розрахункова втрата жиру: ~${estimatedFatLossKg} кг (1 кг жиру ≈ 7700 ккал дефіциту). Ваше середнє споживання: ${averageDailyCalories} ккал/день при плані ${targetCalories} ккал/день.`,
           };
         } catch (error) {
           console.error("get_weight_loss_progress error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РѕС‚СЂРёРјР°С‚Рё РїСЂРѕРіСЂРµСЃ СЃС…СѓРґРЅРµРЅРЅСЏ" };
+          return { error: "Не вдалося отримати прогрес схуднення" };
         }
       },
     }),
 
     get_nutrition_summary: tool({
       description:
-        "РћС‚СЂРёРјСѓС” Р°РЅР°Р»С–С‚РёРєСѓ СЃРїРѕР¶РёРІР°РЅРЅСЏ РєР°Р»РѕСЂС–Р№ С‚Р° Р‘Р–Р’ Р·Р° РїРµСЂС–РѕРґ (РѕСЃС‚Р°РЅРЅС– 7 РґРЅС–РІ, 30 РґРЅС–РІ, РїРѕ С‚РёР¶РЅСЏС… Р°Р±Рѕ РІРµСЃСЊ С‡Р°СЃ). РќРµ РІРёРєРѕСЂРёСЃС‚РѕРІСѓРІР°С‚Рё РґР»СЏ Р·Р°Р»РёС€РєС–РІ С—Р¶С–.",
+        "Отримує аналітику споживання калорій та БЖВ за період (останні 7 днів, 30 днів, по тижнях або весь час). Не використовувати для залишків їжі.",
       inputSchema: z.object({
         period: z
           .enum(["last_7_days", "last_30_days", "by_weeks", "all_time"])
@@ -983,7 +958,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
             ? Math.round((cumulativeMaintenanceDeficit / totalDaysLogged) * 10) / 10
             : 0;
 
-          // 1 kg of body fat в‰€ 7,700 kcal deficit
+          // 1 kg of body fat ≈ 7,700 kcal deficit
           const estimatedFatLossKg = Math.round((cumulativeMaintenanceDeficit / 7700) * 100) / 100;
 
           const plannedDailyDeficit = maintenanceCalories - targetCalories;
@@ -1004,7 +979,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               fiber: Number(goal?.fiber ?? 30),
             },
             status: cumulativeMaintenanceDeficit > 0 ? "DEFICIT" : (cumulativeMaintenanceDeficit < 0 ? "SURPLUS" : "MAINTENANCE"),
-            explanation: `Р—Р° ${totalDaysLogged} Р·Р°С„С–РєСЃРѕРІР°РЅРёС… РґРЅС–РІ СЃСѓРјР°СЂРЅРёР№ РґРµС„С–С†РёС‚ РІС–Рґ РїС–РґС‚СЂРёРјРєРё (${maintenanceCalories} РєРєР°Р»/РґРµРЅСЊ) СЃРєР»Р°РґР°С” ${cumulativeMaintenanceDeficit} РєРєР°Р». Р РѕР·СЂР°С…СѓРЅРєРѕРІР° РІС‚СЂР°С‚Р° Р¶РёСЂСѓ: ~${estimatedFatLossKg} РєРі (1 РєРі Р¶РёСЂСѓ в‰€ 7700 РєРєР°Р» РґРµС„С–С†РёС‚Сѓ).`,
+            explanation: `За ${totalDaysLogged} зафіксованих днів сумарний дефіцит від підтримки (${maintenanceCalories} ккал/день) складає ${cumulativeMaintenanceDeficit} ккал. Розрахункова втрата жиру: ~${estimatedFatLossKg} кг (1 кг жиру ≈ 7700 ккал дефіциту).`,
           };
 
           // Group by calendar weeks ONLY if period === "by_weeks"
@@ -1018,7 +993,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               monday.setUTCDate(dt.getUTCDate() - dayOfWeek + 1);
               const sunday = new Date(monday);
               sunday.setUTCDate(monday.getUTCDate() + 6);
-              const label = `${monday.toISOString().split("T")[0]} вЂ” ${sunday.toISOString().split("T")[0]}`;
+              const label = `${monday.toISOString().split("T")[0]} — ${sunday.toISOString().split("T")[0]}`;
 
               const w = weekMap.get(label) || { weekLabel: label, calories: 0, protein: 0, fat: 0, carbs: 0, daysCount: 0 };
               w.calories += d.calories;
@@ -1050,15 +1025,15 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           };
         } catch (error) {
           console.error("get_nutrition_summary error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РѕС‚СЂРёРјР°С‚Рё Р·РІРµРґРµРЅС– РґР°РЅС– Р°РЅР°Р»С–С‚РёРєРё" };
+          return { error: "Не вдалося отримати зведені дані аналітики" };
         }
       },
     }),
 
     delete_logged_meal: tool({
-      description: "Р’РёРґР°Р»СЏС” РєРѕРЅРєСЂРµС‚РЅРёР№ Р·Р°РїРёСЃ СЃРїРѕР¶РёРІР°РЅРЅСЏ С—Р¶С– Р·С– С‰РѕРґРµРЅРЅРёРєР° Р·Р° Р№РѕРіРѕ ID.",
+      description: "Видаляє конкретний запис споживання їжі зі щоденника за його ID.",
       inputSchema: z.object({
-        entryId: z.string().describe("ID Р·Р°РїРёСЃСѓ РІ С‚Р°Р±Р»РёС†С– food_log_entries"),
+        entryId: z.string().describe("ID запису в таблиці food_log_entries"),
       }),
       execute: async ({ entryId }: { entryId: string }) => {
         try {
@@ -1067,7 +1042,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           });
 
           if (!existing) {
-            return { error: "Р—Р°РїРёСЃ РЅРµ Р·РЅР°Р№РґРµРЅРѕ Р°Р±Рѕ Сѓ РІР°СЃ РЅРµРјР°С” РїСЂР°РІ РЅР° Р№РѕРіРѕ РІРёРґР°Р»РµРЅРЅСЏ" };
+            return { error: "Запис не знайдено або у вас немає прав на його видалення" };
           }
 
           await prisma.foodLogEntry.delete({
@@ -1077,11 +1052,30 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           return { success: true, deletedName: existing.name };
         } catch (error) {
           console.error("delete_logged_meal error:", error);
-          return { error: "РќРµ РІРґР°Р»РѕСЃСЏ РІРёРґР°Р»РёС‚Рё Р·Р°РїРёСЃ" };
+          return { error: "Не вдалося видалити запис" };
         }
       },
     }),
   };
+}
+
+function utcDayRange(dayStartUtc: Date): { gte: Date; lt: Date } {
+  return {
+    gte: dayStartUtc,
+    lt: new Date(dayStartUtc.getTime() + 86_400_000),
+  };
+}
+
+function scoreNameMatch(name: string, query: string, keywords: string[]): number {
+  const lower = name.toLowerCase();
+  const queryLower = query.toLowerCase();
+  let s = 0;
+  if (lower === queryLower) s += 10;
+  if (queryLower.length > 0 && lower.includes(queryLower)) s += 5;
+  for (const k of keywords) {
+    if (lower.includes(k)) s += 2;
+  }
+  return s;
 }
 
 function weightGramsValid(w: unknown): w is number {
@@ -1100,18 +1094,18 @@ function parseDateString(dateStr: string | null | undefined): { year: number; mo
 
 function extractSearchKeywords(query: string): string[] {
   const stopwords = new Set([
-    "Р·", "Р·С–", "С–Р·", "С‚Р°", "С–", "Р№", "РІ", "Сѓ", "РЅР°", "РґРѕ", "РїРѕ", "РїС–Рґ", "РґР»СЏ", "РїСЂРѕ", "Р±РµР·", "РІС–Рґ", "С‡РµСЂРµР·", "РіСЂР°Рј", "РіСЂР°РјС–РІ", "Рі", "РїРѕСЂС†С–СЏ", "РїРѕСЂС†С–С—", "Р·'С—РІ", "Р·С—Р»Р°", "Р·'С—Р»Р°", "Р·С—РІ"
+    "з", "зі", "із", "та", "і", "й", "в", "у", "на", "до", "по", "під", "для", "про", "без", "від", "через", "грам", "грамів", "г", "порція", "порції", "з'їв", "зїла", "з'їла", "зїв"
   ]);
   const clean = query.replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, " ").toLowerCase();
   const words = clean.split(/\s+/).filter((w) => w.length >= 2 && !stopwords.has(w));
 
   const keywords: string[] = [];
   const endings = [
-    "Р°РјРё", "СЏРјРё", "РёРјРё", "РѕРіРѕ", "РѕРјСѓ", "РѕС—", "С–Р№",
-    "РёС…", "Р°С…", "СЏС…", "РµРј", "РѕРј", "Р°Рј", "СЏРј",
-    "С–РІ", "РµРІ", "С”СЋ", "РѕСЋ", "РёР№", "С–Р№",
-    "РєР°", "РєРё", "РєСѓ", "РєРѕРј", "С†С–",
-    "Р°", "Рµ", "Рё", "С–", "Рѕ", "Сѓ", "СЏ", "С”", "СЋ"
+    "ами", "ями", "ими", "ого", "ому", "ої", "ій",
+    "их", "ах", "ях", "ем", "ом", "ам", "ям",
+    "ів", "ев", "єю", "ою", "ий", "ій",
+    "ка", "ки", "ку", "ком", "ці",
+    "а", "е", "и", "і", "о", "у", "я", "є", "ю"
   ];
 
   for (const word of words) {
