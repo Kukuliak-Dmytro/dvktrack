@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Utensils, Apple, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 interface EditFoodModalProps {
@@ -34,31 +34,31 @@ export function EditFoodModal({
 
   const isIngredientOrRecipe = Boolean(entry?.recipeId || entry?.ingredientId);
 
-  // Grams for recipe or ingredient
-  const [weightGrams, setWeightGrams] = useState<number | "">("");
+  // Grams for recipe or ingredient (string state so user can clear all digits freely)
+  const [weightGrams, setWeightGrams] = useState("");
 
   // Custom fields
   const [customName, setCustomName] = useState("");
-  const [customWeight, setCustomWeight] = useState<number | "">("");
-  const [customCalories, setCustomCalories] = useState<number | "">("");
-  const [customProtein, setCustomProtein] = useState<number | "">("");
-  const [customFat, setCustomFat] = useState<number | "">("");
-  const [customCarbs, setCustomCarbs] = useState<number | "">("");
-  const [customFiber, setCustomFiber] = useState<number | "">("");
+  const [customWeight, setCustomWeight] = useState("");
+  const [customCalories, setCustomCalories] = useState("");
+  const [customProtein, setCustomProtein] = useState("");
+  const [customFat, setCustomFat] = useState("");
+  const [customCarbs, setCustomCarbs] = useState("");
+  const [customFiber, setCustomFiber] = useState("");
 
   // Populate state whenever entry changes
   useEffect(() => {
     if (entry) {
       if (isIngredientOrRecipe) {
-        setWeightGrams(entry.weightGrams ? Number(entry.weightGrams) : 100);
+        setWeightGrams(entry.weightGrams ? String(Number(entry.weightGrams)) : "100");
       } else {
         setCustomName(entry.name);
-        setCustomWeight(entry.weightGrams ? Number(entry.weightGrams) : "");
-        setCustomCalories(Number(entry.calories));
-        setCustomProtein(Number(entry.protein));
-        setCustomFat(Number(entry.fat));
-        setCustomCarbs(Number(entry.carbs));
-        setCustomFiber(entry.fiber ? Number(entry.fiber) : 0);
+        setCustomWeight(entry.weightGrams ? String(Number(entry.weightGrams)) : "");
+        setCustomCalories(String(Number(entry.calories)));
+        setCustomProtein(String(Number(entry.protein)));
+        setCustomFat(String(Number(entry.fat)));
+        setCustomCarbs(String(Number(entry.carbs)));
+        setCustomFiber(entry.fiber ? String(Number(entry.fiber)) : "0");
       }
     }
   }, [entry, isIngredientOrRecipe]);
@@ -84,25 +84,34 @@ export function EditFoodModal({
     };
   }, [entry]);
 
+  const parsedWeightGrams = Number(weightGrams);
+  const safeWeightGrams =
+    weightGrams.trim() !== "" && Number.isFinite(parsedWeightGrams) && parsedWeightGrams > 0
+      ? parsedWeightGrams
+      : 0;
+
   // Recalculated values for the currently selected grams
   const currentCalculated = useMemo(() => {
-    const w = typeof weightGrams === "number" ? weightGrams : 0;
-    return calculatePortionNutrition(per100g, w);
-  }, [per100g, weightGrams]);
+    return calculatePortionNutrition(per100g, safeWeightGrams);
+  }, [per100g, safeWeightGrams]);
+
+  const parseNonNegative = (raw: string) => {
+    const num = Number(raw);
+    return raw.trim() !== "" && Number.isFinite(num) && num >= 0 ? num : 0;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!entry) return;
 
     if (isIngredientOrRecipe) {
-      const numericWeight = typeof weightGrams === "number" ? weightGrams : 0;
-      if (numericWeight <= 0) return;
+      if (safeWeightGrams <= 0) return;
 
       updateEntry(
         {
           id: entry.id,
           entry: {
-            weightGrams: numericWeight,
+            weightGrams: safeWeightGrams,
             calories: currentCalculated.calories,
             protein: currentCalculated.protein,
             fat: currentCalculated.fat,
@@ -116,7 +125,7 @@ export function EditFoodModal({
       );
     } else {
       if (!customName.trim()) return;
-      const cals = typeof customCalories === "number" ? customCalories : 0;
+      const parsedCustomWeight = Number(customWeight);
 
       updateEntry(
         {
@@ -124,14 +133,14 @@ export function EditFoodModal({
           entry: {
             name: customName.trim(),
             weightGrams:
-              typeof customWeight === "number" && customWeight > 0
-                ? customWeight
+              customWeight.trim() !== "" && Number.isFinite(parsedCustomWeight) && parsedCustomWeight > 0
+                ? parsedCustomWeight
                 : null,
-            calories: cals,
-            protein: typeof customProtein === "number" ? customProtein : 0,
-            fat: typeof customFat === "number" ? customFat : 0,
-            carbs: typeof customCarbs === "number" ? customCarbs : 0,
-            fiber: typeof customFiber === "number" ? customFiber : 0,
+            calories: parseNonNegative(customCalories),
+            protein: parseNonNegative(customProtein),
+            fat: parseNonNegative(customFat),
+            carbs: parseNonNegative(customCarbs),
+            fiber: parseNonNegative(customFiber),
           },
         },
         {
@@ -141,109 +150,36 @@ export function EditFoodModal({
     }
   };
 
-  const adjustGrams = (delta: number) => {
-    const current = typeof weightGrams === "number" ? weightGrams : 0;
-    const next = Math.max(1, current + delta);
-    setWeightGrams(next);
-  };
-
   if (!entry) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-2xl p-6">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <DialogTitle className="text-lg font-bold">
-              {t("title")}
-            </DialogTitle>
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground flex items-center gap-1">
-              {entry.recipeId ? (
-                <>
-                  <Utensils className="w-3 h-3 text-primary" />
-                  <span>{t("dishBadge")}</span>
-                </>
-              ) : entry.ingredientId ? (
-                <>
-                  <Apple className="w-3 h-3 text-emerald-500" />
-                  <span>{t("ingredientBadge")}</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3 h-3 text-amber-500" />
-                  <span>{t("customBadge")}</span>
-                </>
-              )}
-            </span>
-          </div>
-          <DialogDescription className="text-xs text-muted-foreground">
-            {t("description")}
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>
+            {isIngredientOrRecipe ? entry.name : t("description")}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {isIngredientOrRecipe ? (
             /* Mode 1: Recipe or Ingredient - ONLY GRAMS */
             <div className="space-y-4">
-              <div className="p-3 rounded-xl bg-muted/40 border border-border/60">
-                <p className="font-semibold text-sm text-foreground">
-                  {entry.name}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  100{tMeals("grams")}: {Math.round(per100g.calories)} {tMeals("kcal")} &bull;{" "}
-                  {tMeals("proteinAbbr")}: {per100g.protein.toFixed(1)}{tMeals("grams")} &bull;{" "}
-                  {tMeals("fatAbbr")}: {per100g.fat.toFixed(1)}{tMeals("grams")} &bull;{" "}
-                  {tMeals("carbsAbbr")}: {per100g.carbs.toFixed(1)}{tMeals("grams")} &bull;{" "}
-                  {tMeals("fiberAbbr")}: {per100g.fiber.toFixed(1)}{tMeals("grams")}
-                </p>
-              </div>
-
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="edit-weight" className="text-xs font-medium">
-                    {t("weightGrams")}
-                  </Label>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => adjustGrams(-50)}
-                      className="px-1.5 py-0.5 text-[11px] rounded bg-muted hover:bg-muted/80 text-muted-foreground cursor-pointer">
-                      -50
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustGrams(-10)}
-                      className="px-1.5 py-0.5 text-[11px] rounded bg-muted hover:bg-muted/80 text-muted-foreground cursor-pointer">
-                      -10
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustGrams(10)}
-                      className="px-1.5 py-0.5 text-[11px] rounded bg-muted hover:bg-muted/80 text-muted-foreground cursor-pointer">
-                      +10
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustGrams(50)}
-                      className="px-1.5 py-0.5 text-[11px] rounded bg-muted hover:bg-muted/80 text-muted-foreground cursor-pointer">
-                      +50
-                    </button>
-                  </div>
-                </div>
+                <Label htmlFor="edit-weight" className="text-xs font-medium text-foreground">
+                  {t("weightGrams")}
+                </Label>
 
                 <div className="relative">
                   <Input
                     id="edit-weight"
                     type="number"
-                    min={1}
-                    max={5000}
-                    step={1}
+                    inputMode="numeric"
                     required
                     value={weightGrams}
-                    onChange={(e) =>
-                      setWeightGrams(e.target.value === "" ? "" : Number(e.target.value))
-                    }
-                    className="h-10 text-base font-semibold pr-8 rounded-xl"
+                    onChange={(e) => setWeightGrams(e.target.value)}
+                    className="pr-8"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
                     {tMeals("grams")}
@@ -252,38 +188,35 @@ export function EditFoodModal({
               </div>
 
               {/* Dynamic live preview */}
-              <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 space-y-1.5">
-                <p className="text-[11px] font-medium text-muted-foreground">
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-foreground">
                   {t("calculatedNutrition", {
-                    grams: typeof weightGrams === "number" ? weightGrams : 0,
+                    grams: safeWeightGrams,
                   })}
                 </p>
-                <div className="flex items-baseline justify-between flex-wrap gap-2">
-                  <span className="text-xl font-bold text-foreground">
-                    {currentCalculated.calories} {tMeals("kcal")}
-                  </span>
-                  <div className="text-xs text-muted-foreground space-x-2">
-                    <span>
-                      {tMeals("proteinAbbr")}: <b>{currentCalculated.protein}</b>{tMeals("grams")}
+                <div className="p-3 rounded-[12px] bg-primary/5 border border-primary/20">
+                  <div className="flex items-baseline justify-between flex-wrap gap-2 tabular-nums">
+                    <span className="text-base font-bold text-foreground">
+                      {Math.round(currentCalculated.calories)} {tMeals("kcal")}
                     </span>
-                    <span>
-                      {tMeals("fatAbbr")}: <b>{currentCalculated.fat}</b>{tMeals("grams")}
-                    </span>
-                    <span>
-                      {tMeals("carbsAbbr")}: <b>{currentCalculated.carbs}</b>{tMeals("grams")}
-                    </span>
-                    <span>
-                      {tMeals("fiberAbbr")}: <b>{currentCalculated.fiber}</b>{tMeals("grams")}
-                    </span>
+                    <div className="text-xs text-muted-foreground">
+                      {tMeals("proteinAbbr")} <b className="font-semibold text-foreground">{currentCalculated.protein}</b>
+                      <span className="mx-1 text-muted-foreground/30">|</span>
+                      {tMeals("fatAbbr")} <b className="font-semibold text-foreground">{currentCalculated.fat}</b>
+                      <span className="mx-1 text-muted-foreground/30">|</span>
+                      {tMeals("carbsAbbr")} <b className="font-semibold text-foreground">{currentCalculated.carbs}</b>
+                      <span className="mx-1 text-muted-foreground/30">|</span>
+                      {tMeals("fiberAbbr")} <b className="font-semibold text-foreground">{currentCalculated.fiber}</b>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
             /* Mode 2: Custom One-Time - ALL FIELDS EDITABLE */
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <Label htmlFor="custom-name" className="text-xs font-medium">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="custom-name" className="text-xs font-medium text-foreground">
                   {t("name")}
                 </Label>
                 <Input
@@ -293,148 +226,107 @@ export function EditFoodModal({
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                   placeholder={t("namePlaceholder")}
-                  className="h-9 rounded-xl text-sm"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="custom-weight" className="text-xs font-medium">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="custom-weight" className="text-xs font-medium text-foreground">
                     {t("weightGrams")}
                   </Label>
                   <Input
                     id="custom-weight"
                     type="number"
-                    min={0}
-                    step={1}
+                    inputMode="numeric"
                     value={customWeight}
-                    onChange={(e) =>
-                      setCustomWeight(
-                        e.target.value === "" ? "" : Number(e.target.value)
-                      )
-                    }
-                    placeholder="г"
-                    className="h-9 rounded-xl text-sm"
+                    onChange={(e) => setCustomWeight(e.target.value)}
+                    placeholder={tMeals("grams")}
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="custom-calories" className="text-xs font-medium text-muted-foreground">
+                <div className="space-y-2">
+                  <Label htmlFor="custom-calories" className="text-xs font-medium text-foreground">
                     {t("calories")}
                   </Label>
                   <Input
                     id="custom-calories"
                     type="number"
-                    min={0}
-                    step={0.1}
+                    inputMode="decimal"
                     required
                     value={customCalories}
-                    onChange={(e) =>
-                      setCustomCalories(
-                        e.target.value === "" ? "" : Number(e.target.value)
-                      )
-                    }
-                    placeholder="ккал"
-                    className="h-9 rounded-xl text-sm font-semibold"
+                    onChange={(e) => setCustomCalories(e.target.value)}
+                    placeholder={tMeals("kcal")}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                <div className="space-y-1">
-                  <Label htmlFor="custom-p" className="text-xs font-medium">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="custom-p" className="text-xs font-medium text-foreground">
                     {t("protein")}
                   </Label>
                   <Input
                     id="custom-p"
                     type="number"
-                    min={0}
-                    step={0.1}
+                    inputMode="decimal"
                     value={customProtein}
-                    onChange={(e) =>
-                      setCustomProtein(
-                        e.target.value === "" ? "" : Number(e.target.value)
-                      )
-                    }
-                    className="h-9 rounded-xl text-xs"
+                    onChange={(e) => setCustomProtein(e.target.value)}
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="custom-f" className="text-xs font-medium">
+                <div className="space-y-2">
+                  <Label htmlFor="custom-f" className="text-xs font-medium text-foreground">
                     {t("fat")}
                   </Label>
                   <Input
                     id="custom-f"
                     type="number"
-                    min={0}
-                    step={0.1}
+                    inputMode="decimal"
                     value={customFat}
-                    onChange={(e) =>
-                      setCustomFat(
-                        e.target.value === "" ? "" : Number(e.target.value)
-                      )
-                    }
-                    className="h-9 rounded-xl text-xs"
+                    onChange={(e) => setCustomFat(e.target.value)}
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="custom-c" className="text-xs font-medium">
+                <div className="space-y-2">
+                  <Label htmlFor="custom-c" className="text-xs font-medium text-foreground">
                     {t("carbs")}
                   </Label>
                   <Input
                     id="custom-c"
                     type="number"
-                    min={0}
-                    step={0.1}
+                    inputMode="decimal"
                     value={customCarbs}
-                    onChange={(e) =>
-                      setCustomCarbs(
-                        e.target.value === "" ? "" : Number(e.target.value)
-                      )
-                    }
-                    className="h-9 rounded-xl text-xs"
+                    onChange={(e) => setCustomCarbs(e.target.value)}
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="custom-fib" className="text-xs font-medium">
+                <div className="space-y-2">
+                  <Label htmlFor="custom-fib" className="text-xs font-medium text-foreground">
                     {t("fiber")}
                   </Label>
                   <Input
                     id="custom-fib"
                     type="number"
-                    min={0}
-                    step={0.1}
+                    inputMode="decimal"
                     value={customFiber}
-                    onChange={(e) =>
-                      setCustomFiber(
-                        e.target.value === "" ? "" : Number(e.target.value)
-                      )
-                    }
-                    className="h-9 rounded-xl text-xs"
+                    onChange={(e) => setCustomFiber(e.target.value)}
                   />
                 </div>
               </div>
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t">
+          <div className="flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               disabled={isPending}
-              onClick={() => onOpenChange(false)}
-              className="rounded-xl h-9">
+              onClick={() => onOpenChange(false)}>
               {t("cancelBtn")}
             </Button>
             <Button
               type="submit"
-              size="sm"
-              disabled={isPending}
-              className="rounded-xl h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
+              disabled={isPending}>
               {isPending ? (
                 <span className="flex items-center gap-1.5">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

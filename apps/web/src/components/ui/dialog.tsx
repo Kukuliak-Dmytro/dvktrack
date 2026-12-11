@@ -65,8 +65,8 @@ function DialogContent({
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed z-50 shadow-2xl duration-300",
           fullScreenMobile
-            ? "inset-0 top-0 left-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-w-none rounded-none border-0 p-4 flex flex-col gap-4 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border sm:border-border/50 sm:p-6 sm:h-auto sm:grid sm:gap-4"
-            : "top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-border/50 p-6",
+            ? "inset-0 top-0 left-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-w-none rounded-none border-0 p-4 flex flex-col gap-4 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-[16px] sm:border sm:border-border/50 sm:p-4 sm:h-auto sm:grid sm:gap-4"
+            : "top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[16px] border border-border/50 p-4",
           !hasCustomMaxWidth && !fullScreenMobile && "sm:max-w-lg",
           className
         )}
@@ -117,7 +117,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg leading-none font-semibold", className)}
+      className={cn("text-base leading-none font-semibold", className)}
       {...props}
     />
   )

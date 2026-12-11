@@ -212,3 +212,29 @@ Adhere strictly to the unified spacing tokens:
 - `--space-6` (`1.5rem` / `24px`): Section gaps, food diary meal dividers.
 - `--space-12` (`3rem` / `48px`): Macro layout row margins.
 - `--space-16` (`4rem` / `64px`): Top-level dashboard container gutters.
+
+---
+
+## 8. Modal & Dialog Rules
+
+All modals and dialogs (`DialogContent` and custom modal layouts) must strictly follow these spacing and typography rules:
+
+### Spacing
+- **Outer padding**: **`16px`** on all sides (`p-4` / `var(--space-4)`).
+- **Spacing between sections**: **`16px`** (`gap-4` or `space-y-4` / `var(--space-4)`) between header, content sections, form blocks, and footer.
+- **Spacing between field label and input**: **`8px`** (`gap-2` or `space-y-2` / `var(--space-2)`) between `<Label>` and its associated field control.
+
+### Typography
+- **Modal title (`DialogTitle`)**: **`16px`** (`text-base font-semibold`).
+- **Modal subtitle (`DialogDescription`)**: **`14px`** (`text-sm text-muted-foreground`).
+- **Field label (`<Label>`)**: **`12px`** (`text-xs font-medium`).
+
+---
+
+## 9. Input Specifications & Component Style Integrity
+
+- **Input (`src/components/ui/input.tsx`)**:
+  - Height: **`36px`** (`h-9`).
+  - Border radius: **`12px`** (`rounded-[12px]`).
+- **No Unjustified Component Style Overrides**:
+  - Never override base UI primitive styles (`Input`, `Button`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DropdownMenuItem`, etc.) via `className` unless there is an explicit, justified layout requirement (e.g., `pr-8` for a trailing unit adornment or `w-full`). Always rely on the canonical styles defined inside `src/components/ui/`.
