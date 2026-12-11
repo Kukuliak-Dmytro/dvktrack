@@ -198,7 +198,7 @@ export default function RecipePageClient({ recipeId }: RecipePageClientProps) {
                      <div>
                         <div className="text-xs text-muted-foreground">{t("ratingLabel")}</div>
                         <div className="font-semibold text-lg text-foreground">
-                           {recipe.rating ? `${recipe.rating}/100` : "вЂ”"}
+                           {recipe.rating ? `${recipe.rating}/100` : "—"}
                         </div>
                      </div>
                   </div>
@@ -262,7 +262,7 @@ export default function RecipePageClient({ recipeId }: RecipePageClientProps) {
                                     {item.ingredient.name}
                                  </span>
                                  <span className="text-xs text-muted-foreground">
-                                    {item.ingredient.caloriesPer100g} {tMeals("kcal")} вЂў {tMeals("proteinAbbr")}: {item.ingredient.proteinPer100g}{tMeals("grams")} вЂў {tMeals("fatAbbr")}: {item.ingredient.fatPer100g}{tMeals("grams")} вЂў {tMeals("carbsAbbr")}: {item.ingredient.carbsPer100g}{tMeals("grams")} вЂў {tMeals("fiberAbbr")}: {item.ingredient.fiberPer100g || 0}{tMeals("grams")} {t("per100gUnit")}
+                                    {item.ingredient.caloriesPer100g} {tMeals("kcal")} • {tMeals("proteinAbbr")}: {item.ingredient.proteinPer100g}{tMeals("grams")} • {tMeals("fatAbbr")}: {item.ingredient.fatPer100g}{tMeals("grams")} • {tMeals("carbsAbbr")}: {item.ingredient.carbsPer100g}{tMeals("grams")} • {tMeals("fiberAbbr")}: {item.ingredient.fiberPer100g || 0}{tMeals("grams")} {t("per100gUnit")}
                                  </span>
                               </div>
                               <span className="font-bold text-primary shrink-0 ml-4">

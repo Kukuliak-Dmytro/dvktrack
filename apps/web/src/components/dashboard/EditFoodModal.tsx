@@ -313,7 +313,7 @@ export function EditFoodModal({
                         e.target.value === "" ? "" : Number(e.target.value)
                       )
                     }
-                    placeholder="Рі"
+                    placeholder="г"
                     className="h-9 rounded-xl text-sm"
                   />
                 </div>
@@ -334,7 +334,7 @@ export function EditFoodModal({
                         e.target.value === "" ? "" : Number(e.target.value)
                       )
                     }
-                    placeholder="РєРєР°Р»"
+                    placeholder="ккал"
                     className="h-9 rounded-xl text-sm font-semibold"
                   />
                 </div>

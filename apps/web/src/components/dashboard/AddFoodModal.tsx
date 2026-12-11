@@ -264,7 +264,7 @@ export function AddFoodModal({
                       {t("selectRecentDish")}
                     </Label>
                     <span className="text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-medium">
-                      {recentDishes.length} {recentDishes.length === 1 ? "СЃС‚СЂР°РІР°" : recentDishes.length < 5 ? "СЃС‚СЂР°РІРё" : "СЃС‚СЂР°РІ"} вЂў РіРѕСЂС‚Р°Р№С‚Рµ в†“
+                      {recentDishes.length} {recentDishes.length === 1 ? "страва" : recentDishes.length < 5 ? "страви" : "страв"} • гортайте ↓
                     </span>
                   </div>
                   <div className="relative">
@@ -349,7 +349,7 @@ export function AddFoodModal({
                             {t("adding")}
                           </>
                         ) : (
-                          `${t("addDishBtn")} вЂў ${dishPortionGrams} ${tMeals("grams")}`
+                          `${t("addDishBtn")} • ${dishPortionGrams} ${tMeals("grams")}`
                         )}
                       </Button>
                     </div>
@@ -391,7 +391,7 @@ export function AddFoodModal({
             {/* SECTION 2: NUTRIENTS */}
             <div className="space-y-2">
               <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                {t("customCalories")} + Р‘Р–Р’
+                {t("customCalories")} + БЖВ
               </Label>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                 <div className="space-y-1">
@@ -576,7 +576,7 @@ export function AddFoodModal({
                         {t("adding")}
                       </>
                     ) : (
-                      `${t("addIngredientBtn")} вЂў ${ingredientPortionGrams} ${tMeals("grams")}`
+                      `${t("addIngredientBtn")} • ${ingredientPortionGrams} ${tMeals("grams")}`
                     )}
                   </Button>
                 </div>
