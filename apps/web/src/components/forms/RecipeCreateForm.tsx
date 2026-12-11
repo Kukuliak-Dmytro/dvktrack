@@ -86,6 +86,7 @@ export function RecipeCreateForm({ children }: { children: React.ReactNode }) {
       defaultValues: {
          name: "",
          description: "",
+         instructions: "",
          servings: 1,
          cookedWeightGrams: undefined,
          status: "RECENT" as const,
@@ -221,6 +222,7 @@ export function RecipeCreateForm({ children }: { children: React.ReactNode }) {
                         <Input
                            type="text"
                            id="name"
+                           maxLength={250}
                            {...register("name")}
                            placeholder={t("recipeNamePlaceholder")}
                            className="w-full"
@@ -257,14 +259,28 @@ export function RecipeCreateForm({ children }: { children: React.ReactNode }) {
                   </div>
 
                   <div className="space-y-2">
-                     <Label htmlFor="description" className="text-sm font-medium">
+                     <Label htmlFor="description" className="text-xs font-medium">
                         {t("description")}
                      </Label>
                      <Textarea
                         rows={2}
                         id="description"
+                        maxLength={100}
                         {...register("description")}
                         placeholder={t("descriptionPlaceholder")}
+                        className="w-full"
+                     />
+                  </div>
+
+                  <div className="space-y-2">
+                     <Label htmlFor="instructions" className="text-xs font-medium">
+                        {t("instructions")}
+                     </Label>
+                     <Textarea
+                        rows={4}
+                        id="instructions"
+                        {...register("instructions")}
+                        placeholder={t("instructionsPlaceholder")}
                         className="w-full"
                      />
                   </div>

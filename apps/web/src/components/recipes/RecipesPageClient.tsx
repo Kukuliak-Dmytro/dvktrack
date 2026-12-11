@@ -1,117 +1,113 @@
 "use client";
-import { Button } from "@/components/ui/button";
-import { NutritionFilters } from "@/components/ui/NutritionFilters";
+
 import { useState } from "react";
-import RecipesTables from "@/components/recipes/RecipesTables";
+import { useSearchParams } from "next/navigation";
+import { PlusIcon, Search } from "lucide-react";
+import { useDebouncedCallback } from "use-debounce";
+import { useTranslations } from "next-intl";
+import { RecipeStatus } from "@dvktrack/shared/schemas";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { RecipeCreateForm } from "@/components/forms/RecipeCreateForm";
 import { useRecipes } from "@/app/hooks/useRecipes";
-import { useSearchParams } from "next/navigation";
-import { PlusIcon } from "lucide-react";
-import { RecipeStatus } from "@dvktrack/shared/schemas";
-
-import { useTranslations } from "next-intl";
+import RecipesTables from "@/components/recipes/RecipesTables";
 
 export default function RecipesPageClient() {
-   const t = useTranslations("recipes");
-   const searchParams = useSearchParams();
-   const ingredientsParam = searchParams.get("ingredients");
-   const [searchTerm, setSearchTerm] = useState("");
-   const [inputValue, setInputValue] = useState("");
-   const [statusTab, setStatusTab] = useState<RecipeStatus | "ALL">("RECENT");
-   const [filters, setFilters] = useState({
-      calories: { min: 0, max: 3000 },
-      protein: { min: 0, max: 200 },
-      carbs: { min: 0, max: 300 },
-      fat: { min: 0, max: 150 },
-   });
+  const t = useTranslations("recipes");
+  const tFilters = useTranslations("filters");
+  const searchParams = useSearchParams();
+  const ingredientsParam = searchParams.get("ingredients");
 
-   const updateFilter = (
-      nutrient: "protein" | "carbs" | "fat" | "calories",
-      min: number,
-      max: number
-   ) => {
-      setFilters((prev) => ({ ...prev, [nutrient]: { min, max } }));
-   };
+  const [inputValue, setInputValue] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusTab, setStatusTab] = useState<RecipeStatus | "ALL">("RECENT");
 
-   const { data: recentData } = useRecipes({ status: "RECENT" });
-   const { data: archiveData } = useRecipes({ status: "ARCHIVED" });
+  const debouncedSearch = useDebouncedCallback((value: string) => {
+    setSearchTerm(value.trim());
+  }, 250);
 
-   const recentCount = recentData?.totalRecipes ?? 0;
-   const archiveCount = archiveData?.totalRecipes ?? 0;
+  const { data: recentData } = useRecipes({ status: "RECENT" });
+  const { data: archiveData } = useRecipes({ status: "ARCHIVED" });
 
-   return (
-      <div className="w-full mt-6 flex flex-col gap-6 max-w-7xl mx-auto px-4">
-         <div className="flex flex-col sm:flex-row w-full justify-between items-start sm:items-center gap-4">
-            <div>
-               <h1 className="text-3xl font-bold">{t("pageTitle")}</h1>
-               <p className="text-muted-foreground text-sm">
-                  {t("pageDescription")}
-               </p>
-            </div>
-            <RecipeCreateForm>
-               <Button className="flex items-center gap-2">
-                  <PlusIcon className="w-4 h-4" />
-                  {t("createDish")}
-               </Button>
-            </RecipeCreateForm>
-         </div>
+  const recentCount = recentData?.totalRecipes ?? 0;
+  const archiveCount = archiveData?.totalRecipes ?? 0;
 
-         {/* Tabs for Recent / Archive / All */}
-         <div className="flex items-center gap-2 border-b pb-2">
-            <Button
-               variant={statusTab === "RECENT" ? "default" : "outline"}
-               size="sm"
-               onClick={() => setStatusTab("RECENT")}
-               className="rounded-full">
-               {t("tabRecent", { count: recentCount })}
-            </Button>
-            <Button
-               variant={statusTab === "ARCHIVED" ? "default" : "outline"}
-               size="sm"
-               onClick={() => setStatusTab("ARCHIVED")}
-               className="rounded-full">
-               {t("tabArchived", { count: archiveCount })}
-            </Button>
-            <Button
-               variant={statusTab === "ALL" ? "default" : "outline"}
-               size="sm"
-               onClick={() => setStatusTab("ALL")}
-               className="rounded-full">
-               {t("tabAll", { count: recentCount + archiveCount })}
-            </Button>
-         </div>
+  const statusTabs: Array<{
+    value: RecipeStatus | "ALL";
+    label: string;
+    count: number;
+  }> = [
+    { value: "RECENT", label: t("tabRecent"), count: recentCount },
+    { value: "ARCHIVED", label: t("tabArchived"), count: archiveCount },
+    { value: "ALL", label: t("tabAll"), count: recentCount + archiveCount },
+  ];
 
-         <NutritionFilters
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            inputValue={inputValue}
-            setInputValue={setInputValue}
-            fatMin={filters.fat.min}
-            fatMax={filters.fat.max}
-            onChangeFat={(min, max) => updateFilter("fat", min, max)}
-            carbsMin={filters.carbs.min}
-            carbsMax={filters.carbs.max}
-            onChangeCarbs={(min, max) => updateFilter("carbs", min, max)}
-            proteinMin={filters.protein.min}
-            proteinMax={filters.protein.max}
-            onChangeProtein={(min, max) => updateFilter("protein", min, max)}
-            caloriesMin={filters.calories.min}
-            caloriesMax={filters.calories.max}
-            onChangeCalories={(min, max) => updateFilter("calories", min, max)}
-            limits={{
-               calories: { max: 3000 },
-               protein: { max: 200 },
-               carbs: { max: 300 },
-               fat: { max: 150 },
-            }}
-         />
-
-         <RecipesTables
-            searchTerm={searchTerm}
-            statusFilter={statusTab}
-            filters={filters}
-            ingredients={ingredientsParam}
-         />
+  return (
+    <div className="w-full py-6 flex flex-col gap-5 max-w-5xl mx-auto px-4">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          {t("pageTitle")}
+        </h1>
+        <RecipeCreateForm>
+          <Button>
+            <PlusIcon className="w-4 h-4" />
+            {t("createDish")}
+          </Button>
+        </RecipeCreateForm>
       </div>
-   );
+
+      {/* Controls: Segmented Status Filter + Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          role="tablist"
+          className="inline-flex items-center gap-1 p-1 rounded-[14px] bg-secondary/70 border border-border/70 self-start">
+          {statusTabs.map((tab) => {
+            const isActive = statusTab === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setStatusTab(tab.value)}
+                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] text-xs border transition-colors cursor-pointer ${
+                  isActive
+                    ? "bg-primary/15 border-primary/40 text-foreground font-semibold shadow-sm"
+                    : "border-transparent text-muted-foreground font-medium hover:text-foreground"
+                }`}>
+                <span>{tab.label}</span>
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    isActive ? "text-foreground/80" : "text-muted-foreground/70"
+                  }`}>
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            value={inputValue}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              debouncedSearch(e.target.value);
+            }}
+            placeholder={tFilters("searchByName")}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      <RecipesTables
+        searchTerm={searchTerm}
+        statusFilter={statusTab}
+        ingredients={ingredientsParam}
+      />
+    </div>
+  );
 }

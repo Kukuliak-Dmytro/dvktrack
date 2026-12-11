@@ -234,14 +234,20 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
       description:
         "Створює нову страву (рецепт) зі списку інгредієнтів та фінальної ваги готової страви (cookedWeightGrams). Використовуй цей інструмент, коли користувач просить створити/зберегти страву, дає список інгредієнтів або вказує вагу готової страви.",
       inputSchema: z.object({
-        name: z.string().describe("Назва страви"),
+        name: z.string().trim().min(2).max(250).describe("Логічна коротка назва страви (до 250 символів)"),
         cookedWeightGrams: z
           .number()
           .describe("Фінальна вага готової страви в грамах після приготування"),
         description: z
           .string()
+          .trim()
+          .max(100)
           .optional()
-          .describe("Опис або спосіб приготування"),
+          .describe("Короткий опис страви (до 100 символів)"),
+        instructions: z
+          .string()
+          .optional()
+          .describe("Покрокова інструкція приготування страви простим текстом (нумеровані кроки з нового рядка)"),
         servings: z.number().optional().default(1).describe("Кількість порцій"),
         ingredients: z
           .array(
@@ -258,6 +264,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         name: string;
         cookedWeightGrams: number;
         description?: string;
+        instructions?: string;
         servings?: number;
         ingredients: Array<{
           name: string;
@@ -318,6 +325,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               name: args.name,
               cookedWeightGrams: args.cookedWeightGrams,
               description: args.description || null,
+              instructions: args.instructions || null,
               servings: args.servings ?? 1,
               ingredients: {
                 create: resolvedIngredients.map((ing) => ({

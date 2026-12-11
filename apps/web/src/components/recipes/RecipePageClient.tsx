@@ -273,6 +273,19 @@ export default function RecipePageClient({ recipeId }: RecipePageClientProps) {
                      })}
                   </div>
                </div>
+
+               {/* Cooking Instructions */}
+               {recipe.instructions && (
+                  <>
+                     <Separator />
+                     <div className="flex flex-col gap-3">
+                        <h2 className="text-xl font-semibold">{t("instructions")}</h2>
+                        <div className="rounded-[12px] border border-border/70 bg-secondary/30 p-4 text-sm text-foreground leading-relaxed whitespace-pre-line">
+                           {recipe.instructions}
+                        </div>
+                     </div>
+                  </>
+               )}
             </div>
          </div>
       </div>

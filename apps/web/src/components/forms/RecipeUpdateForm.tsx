@@ -74,6 +74,7 @@ export default function RecipeUpdateForm({
       defaultValues: {
          name: recipe.name,
          description: recipe.description || "",
+         instructions: recipe.instructions || "",
          cookedWeightGrams: recipe.cookedWeightGrams ? Number(recipe.cookedWeightGrams) : undefined,
          status: recipe.status || "RECENT",
          ingredients: recipe.ingredients?.map((item) => ({
@@ -87,6 +88,7 @@ export default function RecipeUpdateForm({
       reset({
          name: recipe.name,
          description: recipe.description || "",
+         instructions: recipe.instructions || "",
          cookedWeightGrams: recipe.cookedWeightGrams ? Number(recipe.cookedWeightGrams) : undefined,
          status: recipe.status || "RECENT",
          ingredients: recipe.ingredients?.map((item) => ({
@@ -184,6 +186,7 @@ export default function RecipeUpdateForm({
                      <Input
                         type="text"
                         id="name"
+                        maxLength={250}
                         {...register("name")}
                         className="w-full"
                      />
@@ -212,13 +215,28 @@ export default function RecipeUpdateForm({
                </div>
 
                <div className="space-y-2">
-                  <Label htmlFor="description" className="text-sm font-medium">
+                  <Label htmlFor="description" className="text-xs font-medium">
                      {t("description")}
                   </Label>
                   <Textarea
                      rows={2}
                      id="description"
+                     maxLength={100}
                      {...register("description")}
+                     placeholder={t("descriptionPlaceholder")}
+                     className="w-full"
+                  />
+               </div>
+
+               <div className="space-y-2">
+                  <Label htmlFor="instructions" className="text-xs font-medium">
+                     {t("instructions")}
+                  </Label>
+                  <Textarea
+                     rows={4}
+                     id="instructions"
+                     {...register("instructions")}
+                     placeholder={t("instructionsPlaceholder")}
                      className="w-full"
                   />
                </div>

@@ -121,6 +121,7 @@ export const recipesRoute = new Hono<AppEnv>()
         userId: context.var.userId,
         name: data.name,
         description: data.description,
+        instructions: data.instructions,
         servings: data.servings,
         cookingTime: data.cookingTime,
         cookedWeightGrams: data.cookedWeightGrams,
@@ -179,6 +180,7 @@ export const recipesRoute = new Hono<AppEnv>()
       data: {
         ...(data.name && { name: data.name }),
         ...(data.description !== undefined && { description: data.description }),
+        ...(data.instructions !== undefined && { instructions: data.instructions }),
         ...(data.servings && { servings: data.servings }),
         ...(data.cookingTime !== undefined && { cookingTime: data.cookingTime }),
         ...(data.cookedWeightGrams !== undefined && { cookedWeightGrams: data.cookedWeightGrams }),

@@ -53,6 +53,7 @@ model Recipe {
   userId            String?  @map("user_id")
   name              String
   description       String?
+  instructions      String?
   servings          Int      @default(1)
   cookingTime       String?  @map("cooking_time")
   cookedWeightGrams Float?   @map("cooked_weight_grams")

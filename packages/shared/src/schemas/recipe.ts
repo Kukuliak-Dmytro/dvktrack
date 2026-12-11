@@ -10,8 +10,18 @@ export type RecipeStatus = z.infer<typeof RecipeStatusSchema>;
 export const RecipeSchema = z.object({
   id: z.string().optional(),
   userId: z.string().nullable().optional(),
-  name: z.string().min(2, "Назва повинна містити щонайменше 2 символи"),
-  description: z.string().nullable().optional(),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Назва повинна містити щонайменше 2 символи")
+    .max(250, "Назва не може перевищувати 250 символів"),
+  description: z
+    .string()
+    .trim()
+    .max(100, "Опис не може перевищувати 100 символів")
+    .nullable()
+    .optional(),
+  instructions: z.string().nullable().optional(),
   servings: z.coerce.number().int().min(1, "Порції мають бути щонайменше 1").default(1),
   cookingTime: z.string().nullable().optional(),
   cookedWeightGrams: z.coerce
@@ -70,6 +80,8 @@ export const RecipeIngredientResponseSchema = z.object({
 
 export const RecipeResponseSchema = RecipeSchema.extend({
   id: z.string(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
   createdAt: z.string().transform((str) => new Date(str)),
   updatedAt: z.string().transform((str) => new Date(str)),
   ingredients: z.array(RecipeIngredientResponseSchema).optional(),
