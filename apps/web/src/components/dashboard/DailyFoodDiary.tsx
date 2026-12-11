@@ -548,29 +548,10 @@ export function DailyFoodDiary({
                 ))}
               </div>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center p-6">
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
                 <p className="text-sm text-muted-foreground">
                   {tMeals("emptyMeal")}
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {mealsConfig.map((meal) => (
-                    <Button
-                      key={meal.mealType}
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setAddModalMeal({
-                          mealType: meal.mealType,
-                          title: meal.title,
-                        })
-                      }
-                      className="h-8 px-2.5 rounded-[10px] text-xs font-medium gap-1.5"
-                    >
-                      <PlusIcon className="w-3 h-3" />
-                      {meal.title}
-                    </Button>
-                  ))}
-                </div>
               </div>
             )}
           </div>
