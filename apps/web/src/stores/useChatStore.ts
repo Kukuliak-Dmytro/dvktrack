@@ -34,12 +34,14 @@ export interface ChatStoreState {
   messages: ChatMessage[];
   attachments: ChatAttachment[];
   isGenerating: boolean;
+  isLoadingSession: boolean;
   abortController: AbortController | null;
 
   addAttachments: (incomingFiles: FileList | File[]) => void;
   removeAttachment: (id: string) => void;
   clearAttachments: () => void;
   sendMessage: (text: string, options?: SendMessageOptions) => Promise<void>;
+  loadSession: (sessionId: string) => Promise<void>;
   stop: () => void;
   resetChat: () => void;
 }
@@ -60,6 +62,7 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
   messages: [],
   attachments: [],
   isGenerating: false,
+  isLoadingSession: false,
   abortController: null,
 
   addAttachments: (incomingFiles) => {
@@ -142,8 +145,67 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
       messages: [],
       attachments: [],
       isGenerating: false,
+      isLoadingSession: false,
       abortController: null,
     });
+  },
+
+  loadSession: async (sessionId) => {
+    const { abortController, attachments } = get();
+    if (abortController) {
+      abortController.abort();
+    }
+    attachments.forEach((att) => URL.revokeObjectURL(att.previewUrl));
+
+    set({
+      chatId: sessionId,
+      messages: [],
+      attachments: [],
+      isGenerating: false,
+      isLoadingSession: true,
+      abortController: null,
+    });
+
+    try {
+      const res = await fetch(`/api/ai/sessions/${sessionId}`);
+      if (!res.ok) {
+        throw new Error("Не вдалося завантажити чат");
+      }
+      const data = (await res.json()) as {
+        session?: {
+          id: string;
+          messages: Array<{
+            id: string;
+            role: string;
+            content: string;
+            imageUrl?: string | null;
+          }>;
+        };
+      };
+
+      if (get().chatId !== sessionId) return;
+
+      const hydrated: ChatMessage[] = (data.session?.messages || [])
+        .filter((m) => m.role === "user" || m.role === "assistant")
+        .map((m) => ({
+          id: m.id,
+          role: m.role as "user" | "assistant",
+          parts: m.content ? [{ type: "text" as const, text: m.content }] : [],
+          metadata: {
+            clientId: m.id,
+            status: "confirmed",
+            ...(m.imageUrl ? { imageUrl: m.imageUrl } : {}),
+          },
+        }));
+
+      set({ messages: hydrated, isLoadingSession: false });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Не вдалося завантажити чат";
+      toast.error(msg);
+      if (get().chatId === sessionId) {
+        set({ isLoadingSession: false });
+      }
+    }
   },
 
   sendMessage: async (text, options) => {

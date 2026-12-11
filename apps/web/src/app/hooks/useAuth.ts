@@ -51,7 +51,7 @@ export function useRegister() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (userData: { email: string; password: string; name?: string }) => {
+    mutationFn: async (userData: { email: string; password: string; name: string }) => {
       const res = await api.api.auth.register.$post({ json: userData });
       const data = await unwrapJson<{ user: User }>(res);
       return data.user;

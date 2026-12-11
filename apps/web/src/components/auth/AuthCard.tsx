@@ -6,7 +6,7 @@ import { useLogin, useRegister } from "@/app/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, AlertCircle } from "lucide-react";
 import { DvkLogo } from "@/components/ui/dvk-logo";
 
@@ -36,6 +36,16 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
       return;
     }
 
+    if (mode === "register" && !name.trim()) {
+      setErrorMessage(t("nameRequired"));
+      return;
+    }
+
+    if (mode === "register" && password.length < 6) {
+      setErrorMessage(t("passwordTooShort"));
+      return;
+    }
+
     try {
       if (mode === "login") {
         await loginMutation.mutateAsync({ email: email.trim(), password });
@@ -43,7 +53,7 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
         await registerMutation.mutateAsync({
           email: email.trim(),
           password,
-          name: name.trim() || undefined,
+          name: name.trim(),
         });
       }
       setErrorMessage(null);
@@ -75,9 +85,6 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
         <CardTitle className="text-xl font-bold tracking-tight text-foreground">
           {mode === "login" ? t("loginTitle") : t("registerTitle")}
         </CardTitle>
-        <CardDescription className="text-xs text-muted-foreground px-4">
-          {t("subtitle")}
-        </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -133,10 +140,12 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
               <Input
                 id="auth-name"
                 type="text"
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t("namePlaceholder")}
                 disabled={isLoading}
+                autoComplete="name"
                 className="h-10 rounded-xl"
               />
             </div>
@@ -167,7 +176,6 @@ export function AuthCard({ initialMode = "login", onSuccess }: AuthCardProps) {
               id="auth-password"
               type="password"
               required
-              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t("passwordPlaceholder")}

@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import { type UIMessage, isToolUIPart } from "ai";
-import { Bot, User as UserIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { AIThoughtBlock } from "./AIThoughtBlock";
@@ -104,13 +103,7 @@ export function AIChatMessage({ message, imageUrl }: AIChatMessageProps) {
   }, [rawImagesList, rawImage]);
 
   return (
-    <div className={`flex gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
-      {!isUser && (
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary mt-0.5">
-          <Bot className="h-3.5 w-3.5" />
-        </div>
-      )}
-
+    <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
         className={`space-y-1.5 ${
           isUser ? "max-w-[85%] items-end" : "flex-1 min-w-0 items-start"
@@ -245,12 +238,6 @@ export function AIChatMessage({ message, imageUrl }: AIChatMessageProps) {
           return null;
         })}
       </div>
-
-      {isUser && (
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground mt-0.5">
-          <UserIcon className="h-3.5 w-3.5" />
-        </div>
-      )}
 
       {/* Lightbox Modal */}
       {lightboxIndex !== null && (

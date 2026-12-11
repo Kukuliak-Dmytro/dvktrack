@@ -3,6 +3,7 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { Send, Square, Mic, Check, Loader2, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { MAX_CHAT_IMAGES, useChatStore } from "@/stores/useChatStore";
 
@@ -34,11 +35,11 @@ export function AIChatInput({
   onStop,
   disabled = false,
 }: AIChatInputProps) {
+  const t = useTranslations("ai");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [input, setInput] = useState("");
-  const [isMultiLine, setIsMultiLine] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const attachments = useChatStore((s) => s.attachments);
@@ -61,12 +62,9 @@ export function AIChatInput({
     const el = textareaRef.current;
     if (el) {
       el.style.height = "auto";
-      const nextHeight = Math.min(Math.max(el.scrollHeight, 38), 160);
+      const nextHeight = Math.min(Math.max(el.scrollHeight, 24), 160);
       el.style.height = `${nextHeight}px`;
       el.scrollTop = el.scrollHeight;
-      setIsMultiLine(nextHeight > 42);
-    } else {
-      setIsMultiLine(false);
     }
   }, [input]);
 
@@ -279,7 +277,7 @@ export function AIChatInput({
   };
 
   return (
-    <footer className="shrink-0 border-t border-border/80 p-3 bg-card/60 backdrop-blur-md">
+    <footer className="shrink-0 p-3">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -359,11 +357,11 @@ export function AIChatInput({
           <div className="flex w-full items-center gap-2.5 rounded-xl border border-primary/30 bg-primary/5 py-2 pl-3.5 pr-3 text-xs shadow-xs min-h-[42px] animate-in fade-in duration-200">
             <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />
             <span className="text-xs text-muted-foreground font-medium">
-              Розпізнаємо голос через Gemini...
+              {t("transcribing")}
             </span>
           </div>
         ) : (
-          <div className="relative flex items-center w-full">
+          <div className="flex flex-col w-full rounded-[16px] border border-input bg-background/80 p-2 shadow-xs focus-within:ring-1 focus-within:ring-ring transition-shadow">
             {/* Hidden File Input (supports desktop picker and mobile camera/photos) */}
             <input
               ref={fileInputRef}
@@ -374,16 +372,6 @@ export function AIChatInput({
               className="hidden"
             />
 
-            {/* Paperclip Button */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isGenerating || isTranscribing || isSubmitting || disabled}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors disabled:opacity-40 cursor-pointer"
-              title="Прикріпити фото (до 5 штук)">
-              <Paperclip className="h-4 w-4" />
-            </button>
-
             <textarea
               ref={textareaRef}
               value={input}
@@ -393,56 +381,64 @@ export function AIChatInput({
               disabled={disabled}
               placeholder={
                 attachments.length > 0
-                  ? "Опишіть страву або надішліть фото..."
-                  : "«З'їв на обід 200г гречки та 150г філе...»"
+                  ? t("placeholderWithImages")
+                  : t("placeholder")
               }
-              className={`w-full resize-none rounded-xl border border-input bg-background/80 py-2.5 pl-10 ${
-                !isGenerating && (input.trim().length > 0 || attachments.length > 0) ? "pr-20" : "pr-12"
-              } text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring placeholder:text-muted-foreground/70 max-h-40 overflow-y-auto leading-relaxed no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
+              className="w-full resize-none bg-transparent px-1.5 pt-0.5 pb-0 text-sm focus:outline-hidden placeholder:text-muted-foreground/70 max-h-40 overflow-y-auto leading-relaxed no-scrollbar"
             />
 
-            <div
-              className={`absolute right-1.5 flex items-center gap-1 ${
-                isMultiLine ? "bottom-1.5" : "top-1/2 -translate-y-1/2"
-              }`}>
-              {isGenerating ? (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="destructive"
-                  onClick={onStop}
-                  className="h-8 w-8 rounded-lg shadow-xs"
-                  title="Зупинити генерацію">
-                  <Square className="h-3 w-3 fill-current" />
-                </Button>
-              ) : (
-                <>
+            <div className="flex items-center justify-between pt-1.5">
+              {/* Attach Image Button */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isGenerating || isTranscribing || isSubmitting || disabled}
+                className="flex h-8 w-8 items-center justify-center rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors disabled:opacity-40 cursor-pointer"
+                title={t("attachPhotos")}>
+                <Paperclip className="h-4 w-4" />
+              </button>
+
+              {/* Right Controls: Mic + Send / Stop */}
+              <div className="flex items-center gap-1">
+                {isGenerating ? (
                   <Button
                     type="button"
                     size="icon"
-                    variant="ghost"
-                    onClick={startRecording}
-                    disabled={isSubmitting || disabled}
-                    className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all duration-200"
-                    title="Голосовий ввід">
-                    <Mic className="h-4 w-4" />
+                    variant="destructive"
+                    onClick={onStop}
+                    className="h-8 w-8 rounded-[10px] shadow-xs"
+                    title={t("stop")}>
+                    <Square className="h-3 w-3 fill-current" />
                   </Button>
-                  {(input.trim().length > 0 || attachments.length > 0) && (
+                ) : (
+                  <>
                     <Button
-                      type="submit"
+                      type="button"
                       size="icon"
+                      variant="ghost"
+                      onClick={startRecording}
                       disabled={isSubmitting || disabled}
-                      className="h-8 w-8 rounded-lg shadow-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
-                      title="Надіслати">
-                      {isSubmitting ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Send className="h-3.5 w-3.5" />
-                      )}
+                      className="h-8 w-8 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all duration-200"
+                      title={t("voiceInput")}>
+                      <Mic className="h-4 w-4" />
                     </Button>
-                  )}
-                </>
-              )}
+                    {(input.trim().length > 0 || attachments.length > 0) && (
+                      <Button
+                        type="submit"
+                        size="icon"
+                        disabled={isSubmitting || disabled}
+                        className="h-8 w-8 rounded-[10px] shadow-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+                        title={t("send")}>
+                        {isSubmitting ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Send className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -32,7 +32,7 @@ export const authRoute = new Hono<AppEnv>()
       data: {
         email,
         passwordHash,
-        name: name && name.length > 0 ? name : null,
+        name,
       },
       select: { id: true, email: true, name: true },
     });
