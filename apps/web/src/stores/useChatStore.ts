@@ -57,6 +57,54 @@ function isAbortError(err: unknown): boolean {
   return err instanceof Error && err.name === "AbortError";
 }
 
+const MAX_IMAGE_DIMENSION = 1280;
+const TARGET_IMAGE_QUALITY = 0.8;
+const SKIP_COMPRESSION_BYTES = 250 * 1024;
+
+async function compressImageFile(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.size <= SKIP_COMPRESSION_BYTES) {
+    return file;
+  }
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return file;
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = objectUrl;
+      });
+
+      const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", TARGET_IMAGE_QUALITY)
+      );
+      if (!blob || blob.size >= file.size) return file;
+
+      const baseName = file.name.replace(/\.[^.]+$/, "");
+      return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return file;
+  }
+}
+
 export const useChatStore = create<ChatStoreState>((set, get) => ({
   chatId: null,
   messages: [],
@@ -246,8 +294,9 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
         const currentChatId = get().chatId;
         const uploadResults = await Promise.all(
           pendingAttachments.map(async (att) => {
+            const fileToUpload = await compressImageFile(att.file);
             const formData = new FormData();
-            formData.append("file", att.file);
+            formData.append("file", fileToUpload);
             if (currentChatId) {
               formData.append("chatId", currentChatId);
             }
@@ -310,9 +359,7 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
           currentDate: now.toISOString().split("T")[0],
           currentTime: `${now.getHours()}:${now.getMinutes().toString().padStart(2, "0")}`,
           messages: requestMessages,
-          imageUrl: uploadedUrls[0],
           imageUrls: uploadedUrls,
-          imageDataUrl: uploadedDataUrls[0],
           imageDataUrls: uploadedDataUrls,
         }),
       });

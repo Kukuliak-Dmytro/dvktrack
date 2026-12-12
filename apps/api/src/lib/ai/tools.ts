@@ -11,13 +11,24 @@ import {
 export function getAgentTools(prisma: PrismaClient, userId: string, options?: { defaultImageUrl?: string | null }) {
   return {
     search_foods: tool({
-      description: "Пошук продуктів та страв у базі за назвою.",
+      description: "Пошук одного або кількох продуктів та страв у базі за назвою. Передавай queries для пошуку кількох продуктів за один виклик.",
       inputSchema: z.object({
-        query: z.string().describe("Назва для пошуку"),
+        query: z.string().optional().describe("Назва одного продукту для пошуку"),
+        queries: z.array(z.string()).optional().describe("Список назв кількох продуктів для одночасного пошуку"),
       }),
-      execute: async ({ query }: { query: string }) => {
+      execute: async ({ query, queries }: { query?: string; queries?: string[] }) => {
         try {
-          const kw = extractSearchKeywords(query);
+          const searchList = Array.from(
+            new Set(
+              [...(queries ?? []), ...(query ? [query] : [])]
+                .map((q) => q.trim())
+                .filter((q) => q.length > 0)
+            )
+          );
+          if (searchList.length === 0) {
+            return { ingredients: [], recipes: [] };
+          }
+
           const [allIngredients, allRecipes] = await Promise.all([
             prisma.ingredient.findMany({
               where: {
@@ -43,19 +54,32 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
             }),
           ]);
 
-          const ingredients = allIngredients
-            .map((ing) => ({ ing, s: scoreNameMatch(ing.name, query, kw) }))
-            .filter((x) => x.s > 0)
-            .sort((a, b) => b.s - a.s)
-            .slice(0, 5)
-            .map((x) => x.ing);
+          const matchedIngredientsMap = new Map<string, (typeof allIngredients)[number]>();
+          const matchedRecipeIdsSet = new Set<string>();
 
-          const matchedRecipeIds = allRecipes
-            .map((r) => ({ id: r.id, s: scoreNameMatch(r.name, query, kw) }))
-            .filter((x) => x.s > 0)
-            .sort((a, b) => b.s - a.s)
-            .slice(0, 5)
-            .map((x) => x.id);
+          for (const q of searchList) {
+            const kw = extractSearchKeywords(q);
+            const topIngs = allIngredients
+              .map((ing) => ({ ing, s: scoreNameMatch(ing.name, q, kw) }))
+              .filter((x) => x.s > 0)
+              .sort((a, b) => b.s - a.s)
+              .slice(0, searchList.length > 1 ? 3 : 5);
+            for (const { ing } of topIngs) {
+              matchedIngredientsMap.set(ing.id, ing);
+            }
+
+            const topRecs = allRecipes
+              .map((r) => ({ id: r.id, s: scoreNameMatch(r.name, q, kw) }))
+              .filter((x) => x.s > 0)
+              .sort((a, b) => b.s - a.s)
+              .slice(0, searchList.length > 1 ? 2 : 5);
+            for (const { id } of topRecs) {
+              matchedRecipeIdsSet.add(id);
+            }
+          }
+
+          const ingredients = Array.from(matchedIngredientsMap.values());
+          const matchedRecipeIds = Array.from(matchedRecipeIdsSet);
 
           const recipes = matchedRecipeIds.length > 0
             ? await prisma.recipe.findMany({

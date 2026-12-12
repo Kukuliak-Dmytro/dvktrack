@@ -298,7 +298,6 @@ export const aiRoute = new Hono<AppEnv>()
 
     const executedToolKeys = new Set<string>();
     const executionCache = new Map<string, unknown>();
-    let hadConsecutiveDuplicate = false;
 
     const tools: typeof rawTools = {} as typeof rawTools;
     for (const [toolName, toolDef] of Object.entries(rawTools)) {
@@ -315,7 +314,6 @@ export const aiRoute = new Hono<AppEnv>()
         execute: async (args: unknown, options: unknown) => {
           const toolCallKey = `${toolName}:${canonicalArgsKey(args)}`;
           if (executedToolKeys.has(toolCallKey)) {
-            hadConsecutiveDuplicate = true;
             return executionCache.get(toolCallKey) ?? { isDuplicateConsecutive: true };
           }
           executedToolKeys.add(toolCallKey);
@@ -332,7 +330,7 @@ export const aiRoute = new Hono<AppEnv>()
       messages: modelMessages,
       tools,
       temperature: 0.1,
-      stopWhen: isStepCount(15),
+      stopWhen: isStepCount(10),
       prepareStep: ({ stepNumber, steps }) => {
         if (steps.length > 0) {
           const allExecutedTools = steps.flatMap(
@@ -342,7 +340,7 @@ export const aiRoute = new Hono<AppEnv>()
             ZERO_ARG_TOOLS.has(name)
           );
 
-          if (hadConsecutiveDuplicate || stepNumber >= 14) {
+          if (stepNumber >= 9) {
             return { activeTools: [] };
           }
 
