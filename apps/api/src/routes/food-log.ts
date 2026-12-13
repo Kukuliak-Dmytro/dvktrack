@@ -47,7 +47,7 @@ export const foodLogRoute = new Hono<AppEnv>()
           select: { id: true, name: true, cookedWeightGrams: true, status: true },
         },
         ingredient: {
-          select: { id: true, name: true, category: true },
+          select: { id: true, name: true },
         },
       },
       orderBy: { createdAt: "asc" },

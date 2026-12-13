@@ -42,7 +42,6 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
                 carbsPer100g: true,
                 fatPer100g: true,
                 fiberPer100g: true,
-                category: true,
               },
             }),
             prisma.recipe.findMany({
@@ -104,7 +103,6 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               carbsPer100g: Number(ing.carbsPer100g),
               fatPer100g: Number(ing.fatPer100g),
               fiberPer100g: Number(ing.fiberPer100g),
-              category: ing.category,
             })),
             recipes: recipes.slice(0, 5).map((r) => {
               const totalNutrition = calculateRecipeNutritionData(r);
@@ -201,7 +199,6 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         carbsPer100g: z.number().describe("Вуглеводи на 100г"),
         fatPer100g: z.number().describe("Жири на 100г"),
         fiberPer100g: z.number().optional().default(0).describe("Клітковина на 100г"),
-        category: z.string().optional().default("Інше").describe("Категорія продукту"),
       }),
       execute: async (args: {
         name: string;
@@ -210,7 +207,6 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         carbsPer100g: number;
         fatPer100g: number;
         fiberPer100g?: number;
-        category?: string;
       }) => {
         try {
           const existing = await prisma.ingredient.findFirst({
@@ -238,7 +234,6 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               carbsPer100g: args.carbsPer100g,
               fatPer100g: args.fatPer100g,
               fiberPer100g: args.fiberPer100g ?? 0,
-              category: args.category ?? "Інше",
               isCustom: true,
             },
           });
@@ -327,7 +322,6 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
                     carbsPer100g: 15,
                     fatPer100g: 2,
                     fiberPer100g: 1,
-                    category: "Інше",
                     isCustom: true,
                   },
                 });

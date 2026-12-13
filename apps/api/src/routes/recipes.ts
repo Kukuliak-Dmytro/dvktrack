@@ -17,7 +17,6 @@ const RECIPE_INGREDIENT_SELECT = {
   carbsPer100g: true,
   fatPer100g: true,
   fiberPer100g: true,
-  category: true,
 } as const;
 
 const VALID_PRISMA_SORT_FIELDS = new Set([

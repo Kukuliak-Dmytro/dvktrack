@@ -164,14 +164,7 @@ export default function IngredientsContentClient() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  {ingredient.category && (
-                    <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-[8px] text-[11px] font-medium bg-secondary text-muted-foreground shrink-0">
-                      {ingredient.category}
-                    </span>
-                  )}
-
-                  <div className="flex items-center gap-0.5">
+                <div className="flex items-center gap-0.5 shrink-0">
                     <Button
                       type="button"
                       size="icon-sm"
@@ -194,7 +187,6 @@ export default function IngredientsContentClient() {
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
                     </IngredientDelete>
-                  </div>
                 </div>
               </div>
             </Fragment>

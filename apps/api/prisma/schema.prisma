@@ -34,7 +34,6 @@ model Ingredient {
   carbsPer100g    Float    @map("carbs")
   fatPer100g      Float    @map("fat")
   fiberPer100g    Float    @default(0) @map("fiber")
-  category        String?
   isCustom        Boolean  @default(true) @map("is_custom")
   createdAt       DateTime @default(now()) @map("created_at")
 
@@ -44,7 +43,6 @@ model Ingredient {
 
   @@index([userId])
   @@index([name])
-  @@index([category])
   @@map("ingredients")
 }
 

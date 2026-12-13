@@ -28,7 +28,6 @@ export const IngredientSchema = z.object({
     .min(0)
     .max(100, "Клітковина має бути в діапазоні 0-100г")
     .default(0),
-  category: z.string().optional(),
 });
 
 export const CreateIngredientSchema = IngredientSchema;
@@ -73,7 +72,6 @@ export const IngredientQuerySchema = z
         "carbsPer100g",
         "fatPer100g",
         "fiberPer100g",
-        "category",
         "createdAt",
       ])
       .optional(),

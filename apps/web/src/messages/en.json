@@ -333,8 +333,6 @@
     "fiber": "Fiber",
     "fiberPer100g": "Fiber per 100g",
     "fiberPlaceholder": "Enter fiber",
-    "category": "Category",
-    "categoryPlaceholder": "Enter category",
     "actions": "Actions",
     "createIngredient": "Create Ingredient",
     "creating": "Creating...",

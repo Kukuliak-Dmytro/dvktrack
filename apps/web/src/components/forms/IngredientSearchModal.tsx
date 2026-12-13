@@ -121,9 +121,6 @@ export function IngredientSearchModal({ children }: { children: React.ReactNode 
                     className="w-full text-left px-4 py-2 hover:bg-muted transition-colors"
                   >
                     <div className="font-medium">{ingredient.name}</div>
-                    {ingredient.category && (
-                      <div className="text-sm text-muted-foreground">{ingredient.category}</div>
-                    )}
                   </button>
                 ))
             ) : (

@@ -72,7 +72,6 @@ export const RecipeIngredientResponseSchema = z.object({
     carbsPer100g: z.coerce.number(),
     fatPer100g: z.coerce.number(),
     fiberPer100g: z.coerce.number().default(0),
-    category: z.string().nullable(),
     isCustom: z.boolean().optional(),
     createdAt: z.string().optional(),
   }),

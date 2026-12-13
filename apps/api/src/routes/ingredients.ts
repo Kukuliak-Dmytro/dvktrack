@@ -67,10 +67,8 @@ export const ingredientsRoute = new Hono<AppEnv>()
         orderBy,
       });
 
-      const filtered = allMatching.filter(
-        (ing) =>
-          ing.name.toLowerCase().includes(search) ||
-          (ing.category?.toLowerCase().includes(search) ?? false)
+      const filtered = allMatching.filter((ing) =>
+        ing.name.toLowerCase().includes(search)
       );
 
       let startIndex = 0;
@@ -124,7 +122,6 @@ export const ingredientsRoute = new Hono<AppEnv>()
         carbsPer100g: data.carbsPer100g,
         fatPer100g: data.fatPer100g,
         fiberPer100g: data.fiberPer100g || 0,
-        category: data.category,
         isCustom: true,
       },
     });

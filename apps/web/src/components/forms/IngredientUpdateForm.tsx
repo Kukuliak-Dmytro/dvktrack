@@ -1,24 +1,27 @@
+"use client";
+
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import {
   UpdateIngredient,
   UpdateIngredientSchema,
   IngredientResponse,
 } from "@dvktrack/shared/schemas";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useUpdateIngredient } from "@/app/hooks/useIngredients";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
-import { useTranslations } from "next-intl";
 
 interface IngredientUpdateFormProps {
   isOpen: boolean;
@@ -29,12 +32,12 @@ interface IngredientUpdateFormProps {
 export function IngredientUpdateForm({
   isOpen,
   onOpenChange,
-  ingredient
+  ingredient,
 }: IngredientUpdateFormProps) {
   const t = useTranslations("ingredients");
   const tToast = useTranslations("toast");
   const tCommon = useTranslations("common");
-  const { mutate: updateIngredient } = useUpdateIngredient();
+  const { mutate: updateIngredient, isPending } = useUpdateIngredient();
   const {
     register,
     handleSubmit,
@@ -56,11 +59,19 @@ export function IngredientUpdateForm({
       { id: ingredient.id!, ingredient: data },
       {
         onSuccess: () => {
-          toast.success(tToast("ingredientUpdated", { name: data.name || ingredient.name || "" }));
+          toast.success(
+            tToast("ingredientUpdated", {
+              name: data.name || ingredient.name || "",
+            })
+          );
           onOpenChange(false);
         },
         onError: () => {
-          toast.error(tToast("ingredientUpdateFailed", { name: data.name || ingredient.name || "" }));
+          toast.error(
+            tToast("ingredientUpdateFailed", {
+              name: data.name || ingredient.name || "",
+            })
+          );
           onOpenChange(false);
         },
       }
@@ -69,62 +80,148 @@ export function IngredientUpdateForm({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>{t("editIngredient")}</DialogTitle>
-            </DialogHeader>
-            <DialogDescription>
-                {t("editIngredientDescription")}
-            </DialogDescription>
-            <form 
-              onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleSubmit(onSubmit)(e);
-              }} 
-              className="flex flex-col gap-4"
-            >
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="name">{t("name")}</Label>
-                    <Input type="text" id="name" {...register("name")} />
-                    {errors.name && <p className="text-red-500">{errors.name.message}</p>}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="category">{t("category")}</Label>
-                    <Input id="category" {...register("category")} />
-                    {errors.category && <p className="text-red-500">{errors.category.message}</p>}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="caloriesPer100g">{t("caloriesPer100g")}</Label>
-                    <Input type="number" step="0.10" id="caloriesPer100g" {...register("caloriesPer100g")} />
-                    {errors.caloriesPer100g && <p className="text-red-500">{errors.caloriesPer100g.message}</p>}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="proteinPer100g">{t("proteinPer100g")}</Label>
-                    <Input type="number" step="0.10" id="proteinPer100g" {...register("proteinPer100g")} />
-                    {errors.proteinPer100g && <p className="text-red-500">{errors.proteinPer100g.message}</p>}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="carbsPer100g">{t("carbsPer100g")}</Label>
-                    <Input type="number" step="0.10" id="carbsPer100g" {...register("carbsPer100g")} />
-                    {errors.carbsPer100g && <p className="text-red-500">{errors.carbsPer100g.message}</p>}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="fatPer100g">{t("fatPer100g")}</Label>
-                    <Input type="number" step="0.10" id="fatPer100g" {...register("fatPer100g")} />
-                    {errors.fatPer100g && <p className="text-red-500">{errors.fatPer100g.message}</p>}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="fiberPer100g">{t("fiberPer100g")}</Label>
-                    <Input type="number" step="0.10" id="fiberPer100g" {...register("fiberPer100g")} />
-                    {errors.fiberPer100g && <p className="text-red-500">{errors.fiberPer100g.message}</p>}
-                </div>
-                <div className="flex justify-end gap-2 relative">
-                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tCommon("cancel")}</Button>
-                <Button type="submit">{t("saveIngredient")}</Button>
-                </div>
-            </form>
-        </DialogContent>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("editIngredient")}</DialogTitle>
+          <DialogDescription>{t("editIngredientDescription")}</DialogDescription>
+        </DialogHeader>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-4">
+          <div className="space-y-2">
+            <Label
+              htmlFor="edit-ing-name"
+              className="text-xs font-medium text-foreground">
+              {t("name")}
+            </Label>
+            <Input type="text" id="edit-ing-name" {...register("name")} />
+            {errors.name && (
+              <p className="text-xs text-destructive">{errors.name.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label
+              htmlFor="edit-ing-calories"
+              className="text-xs font-medium text-foreground">
+              {t("calories")}
+            </Label>
+            <Input
+              type="number"
+              step="any"
+              inputMode="decimal"
+              id="edit-ing-calories"
+              {...register("caloriesPer100g")}
+            />
+            {errors.caloriesPer100g && (
+              <p className="text-xs text-destructive">
+                {errors.caloriesPer100g.message}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-ing-protein"
+                className="text-xs font-medium text-foreground">
+                {t("protein")}
+              </Label>
+              <Input
+                type="number"
+                step="any"
+                inputMode="decimal"
+                id="edit-ing-protein"
+                {...register("proteinPer100g")}
+              />
+              {errors.proteinPer100g && (
+                <p className="text-xs text-destructive">
+                  {errors.proteinPer100g.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-ing-fat"
+                className="text-xs font-medium text-foreground">
+                {t("fat")}
+              </Label>
+              <Input
+                type="number"
+                step="any"
+                inputMode="decimal"
+                id="edit-ing-fat"
+                {...register("fatPer100g")}
+              />
+              {errors.fatPer100g && (
+                <p className="text-xs text-destructive">
+                  {errors.fatPer100g.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-ing-carbs"
+                className="text-xs font-medium text-foreground">
+                {t("carbs")}
+              </Label>
+              <Input
+                type="number"
+                step="any"
+                inputMode="decimal"
+                id="edit-ing-carbs"
+                {...register("carbsPer100g")}
+              />
+              {errors.carbsPer100g && (
+                <p className="text-xs text-destructive">
+                  {errors.carbsPer100g.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-ing-fiber"
+                className="text-xs font-medium text-foreground">
+                {t("fiber")}
+              </Label>
+              <Input
+                type="number"
+                step="any"
+                inputMode="decimal"
+                id="edit-ing-fiber"
+                {...register("fiberPer100g")}
+              />
+              {errors.fiberPer100g && (
+                <p className="text-xs text-destructive">
+                  {errors.fiberPer100g.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => onOpenChange(false)}>
+              {tCommon("cancel")}
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t("saveIngredient")}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
     </Dialog>
-  )
+  );
 }
