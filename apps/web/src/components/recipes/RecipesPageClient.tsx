@@ -71,15 +71,15 @@ export default function RecipesPageClient() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setStatusTab(tab.value)}
-                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] text-xs border transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 h-8 px-3.5 rounded-[10px] text-xs font-semibold border transition-all cursor-pointer ${
                   isActive
-                    ? "bg-primary/15 border-primary/40 text-foreground font-semibold shadow-sm"
-                    : "border-transparent text-muted-foreground font-medium hover:text-foreground"
+                    ? "bg-background text-primary border-border/80 shadow-sm"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-background/50"
                 }`}>
                 <span>{tab.label}</span>
                 <span
                   className={`text-[11px] tabular-nums ${
-                    isActive ? "text-foreground/80" : "text-muted-foreground/70"
+                    isActive ? "text-primary/80" : "text-muted-foreground/70"
                   }`}>
                   {tab.count}
                 </span>

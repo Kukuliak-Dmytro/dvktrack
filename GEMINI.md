@@ -62,3 +62,7 @@ Detailed architecture & deployment documentation:
 4. **Do Not Override Base UI Component Styles Without Reason**:
    - Use canonical styles from `apps/web/src/components/ui/` (`Input`, `Button`, `Dialog`, `DropdownMenu`, etc.) as-is.
    - Do not pass ad-hoc `className` overrides for height, border-radius, padding, or typography on shared UI components unless there is an explicit, justified reason.
+
+5. **Concise UI Copy — No Parenthetical Explanations**:
+   - Keep interface labels, buttons, headings, and placeholders short and self-explanatory.
+   - Do not add parentheses `(...)`, redundant units, `(optional)` tags, or verbose helper explanations to UI strings. Let clean hierarchy and context speak for themselves.

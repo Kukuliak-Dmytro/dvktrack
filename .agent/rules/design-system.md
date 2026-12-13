@@ -238,3 +238,5 @@ All modals and dialogs (`DialogContent` and custom modal layouts) must strictly 
   - Border radius: **`12px`** (`rounded-[12px]`).
 - **No Unjustified Component Style Overrides**:
   - Never override base UI primitive styles (`Input`, `Button`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DropdownMenuItem`, etc.) via `className` unless there is an explicit, justified layout requirement (e.g., `pr-8` for a trailing unit adornment or `w-full`). Always rely on the canonical styles defined inside `src/components/ui/`.
+- **Concise UI Copy (No Parentheses / Less Explanation)**:
+  - Avoid parentheses `(...)` and redundant explanations in labels, buttons, badges, and headings (e.g., use `Archive` instead of `To archive (eaten)`, `Protein` instead of `Protein (g)`, `Description` instead of `Description / Notes (optional)`). Keep UI text minimal and scannable.
