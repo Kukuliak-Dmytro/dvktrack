@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
-import { MealType } from "@dvktrack/shared/schemas";
+
+import { Fragment, useState } from "react";
+import { MealType, IngredientResponse } from "@dvktrack/shared/schemas";
 import { useCreateFoodLogEntry } from "@/app/hooks/useFoodLog";
 import { useRecipes } from "@/app/hooks/useRecipes";
 import { useIngredients } from "@/app/hooks/useIngredients";
-import { IngredientResponse } from "@dvktrack/shared/schemas";
 import {
   calculateRecipeNutritionData,
   calculateCookedNutritionPer100g,
@@ -20,8 +20,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { Utensils, Sparkles, Apple, Search, Loader2, Check } from "lucide-react";
-import NutritionDisplay from "@/components/recipes/NutritionDisplay";
 import { useTranslations } from "next-intl";
 
 interface AddFoodModalProps {
@@ -42,38 +42,62 @@ export function AddFoodModal({
   const t = useTranslations("addFoodModal");
   const tCommon = useTranslations("common");
   const tMeals = useTranslations("meals");
-  const [activeTab, setActiveTab] = useState<"RECENT" | "CUSTOM" | "INGREDIENT">("RECENT");
+  const [activeTab, setActiveTab] = useState<"RECENT" | "CUSTOM" | "INGREDIENT">(
+    "RECENT"
+  );
   const { mutate: createEntry, isPending } = useCreateFoodLogEntry();
 
-  // Tab 1: Recent Dishes state
+  // Tab 1: Recent Dishes state (string weight so user can clear freely)
   const { data: recentRecipesData } = useRecipes({ status: "RECENT" });
   const recentDishes = recentRecipesData?.recipes || [];
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>("");
-  const [dishPortionGrams, setDishPortionGrams] = useState<number>(200);
+  const [dishPortionGrams, setDishPortionGrams] = useState<string>("200");
 
   // Tab 2: Custom / One-time state
   const [customName, setCustomName] = useState("");
-  const [customWeight, setCustomWeight] = useState<number | "">("");
-  const [customCalories, setCustomCalories] = useState<number | "">("");
-  const [customProtein, setCustomProtein] = useState<number | "">("");
-  const [customFat, setCustomFat] = useState<number | "">("");
-  const [customCarbs, setCustomCarbs] = useState<number | "">("");
-  const [customFiber, setCustomFiber] = useState<number | "">("");
+  const [customWeight, setCustomWeight] = useState("");
+  const [customCalories, setCustomCalories] = useState("");
+  const [customProtein, setCustomProtein] = useState("");
+  const [customFat, setCustomFat] = useState("");
+  const [customCarbs, setCustomCarbs] = useState("");
+  const [customFiber, setCustomFiber] = useState("");
 
   // Tab 3: Ingredient search state
   const [ingredientSearch, setIngredientSearch] = useState("");
-  const { data: ingredientsData, isFetching: isSearchingIngredients } = useIngredients({
-    search: ingredientSearch,
-    limit: 20,
-  });
+  const { data: ingredientsData, isFetching: isSearchingIngredients } =
+    useIngredients({
+      search: ingredientSearch,
+      limit: 20,
+    });
   const ingredientsList = ingredientsData?.pages.flatMap((p) => p.data) || [];
-  const [selectedIngredient, setSelectedIngredient] = useState<IngredientResponse | null>(null);
-  const [ingredientPortionGrams, setIngredientPortionGrams] = useState<number>(100);
+  const [selectedIngredient, setSelectedIngredient] =
+    useState<IngredientResponse | null>(null);
+  const [ingredientPortionGrams, setIngredientPortionGrams] =
+    useState<string>("100");
+
+  const parsePositive = (raw: string) => {
+    const num = Number(raw);
+    return raw.trim() !== "" && Number.isFinite(num) && num > 0 ? num : 0;
+  };
+
+  const parseNonNegative = (raw: string) => {
+    const num = Number(raw);
+    return raw.trim() !== "" && Number.isFinite(num) && num >= 0 ? num : 0;
+  };
+
+  const safeDishGrams = parsePositive(dishPortionGrams);
+  const safeIngredientGrams = parsePositive(ingredientPortionGrams);
 
   // Calculate selected recipe nutrition
   const selectedRecipe = recentDishes.find((r) => r.id === selectedRecipeId);
   let recipePer100g = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
-  let recipePortionNutrition = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+  let recipePortionNutrition = {
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    fiber: 0,
+  };
 
   if (selectedRecipe) {
     const rawTotal = calculateRecipeNutritionData(selectedRecipe);
@@ -85,15 +109,25 @@ export function AddFoodModal({
       ? Number(selectedRecipe.cookedWeightGrams)
       : totalRawWeight;
 
-    recipePer100g = cookedWeight > 0
-      ? calculateCookedNutritionPer100g(rawTotal, cookedWeight)
-      : rawTotal;
+    recipePer100g =
+      cookedWeight > 0
+        ? calculateCookedNutritionPer100g(rawTotal, cookedWeight)
+        : rawTotal;
 
-    recipePortionNutrition = calculatePortionNutrition(recipePer100g, dishPortionGrams || 0);
+    recipePortionNutrition = calculatePortionNutrition(
+      recipePer100g,
+      safeDishGrams
+    );
   }
 
   // Calculate selected ingredient portion nutrition
-  let ingredientPortionNutrition = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+  let ingredientPortionNutrition = {
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    fiber: 0,
+  };
   if (selectedIngredient) {
     const per100 = {
       calories: Number(selectedIngredient.caloriesPer100g),
@@ -102,18 +136,21 @@ export function AddFoodModal({
       carbs: Number(selectedIngredient.carbsPer100g),
       fiber: Number(selectedIngredient.fiberPer100g || 0),
     };
-    ingredientPortionNutrition = calculatePortionNutrition(per100, ingredientPortionGrams || 0);
+    ingredientPortionNutrition = calculatePortionNutrition(
+      per100,
+      safeIngredientGrams
+    );
   }
 
   const handleAddRecentDish = () => {
-    if (!selectedRecipe) return;
+    if (!selectedRecipe || safeDishGrams <= 0) return;
     createEntry(
       {
         date,
         mealType,
         name: selectedRecipe.name,
         recipeId: selectedRecipe.id,
-        weightGrams: dishPortionGrams,
+        weightGrams: safeDishGrams,
         calories: recipePortionNutrition.calories,
         protein: recipePortionNutrition.protein,
         fat: recipePortionNutrition.fat,
@@ -131,17 +168,18 @@ export function AddFoodModal({
 
   const handleAddCustom = () => {
     if (!customName.trim()) return;
+    const parsedWeight = parsePositive(customWeight);
     createEntry(
       {
         date,
         mealType,
         name: customName.trim(),
-        weightGrams: typeof customWeight === "number" ? customWeight : null,
-        calories: Number(customCalories) || 0,
-        protein: Number(customProtein) || 0,
-        fat: Number(customFat) || 0,
-        carbs: Number(customCarbs) || 0,
-        fiber: Number(customFiber) || 0,
+        weightGrams: parsedWeight > 0 ? parsedWeight : null,
+        calories: parseNonNegative(customCalories),
+        protein: parseNonNegative(customProtein),
+        fat: parseNonNegative(customFat),
+        carbs: parseNonNegative(customCarbs),
+        fiber: parseNonNegative(customFiber),
       },
       {
         onSuccess: () => {
@@ -159,14 +197,14 @@ export function AddFoodModal({
   };
 
   const handleAddIngredient = () => {
-    if (!selectedIngredient) return;
+    if (!selectedIngredient || safeIngredientGrams <= 0) return;
     createEntry(
       {
         date,
         mealType,
         name: selectedIngredient.name,
         ingredientId: selectedIngredient.id,
-        weightGrams: ingredientPortionGrams,
+        weightGrams: safeIngredientGrams,
         calories: ingredientPortionNutrition.calories,
         protein: ingredientPortionNutrition.protein,
         fat: ingredientPortionNutrition.fat,
@@ -182,177 +220,201 @@ export function AddFoodModal({
     );
   };
 
+  const renderPortionPreview = (
+    grams: number,
+    nutrition: {
+      calories: number;
+      protein: number;
+      fat: number;
+      carbs: number;
+      fiber: number;
+    }
+  ) => (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-foreground">
+        {t("portionCalculated", { grams })}
+      </p>
+      <div className="p-3 rounded-[12px] bg-primary/5 border border-primary/20">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 tabular-nums">
+          <span className="text-base font-bold text-foreground">
+            {Math.round(nutrition.calories)} {tMeals("kcal")}
+          </span>
+          <div className="text-xs text-muted-foreground">
+            {tMeals("proteinAbbr")}{" "}
+            <b className="font-semibold text-foreground">{nutrition.protein}</b>
+            <span className="mx-1 text-muted-foreground/30">|</span>
+            {tMeals("fatAbbr")}{" "}
+            <b className="font-semibold text-foreground">{nutrition.fat}</b>
+            <span className="mx-1 text-muted-foreground/30">|</span>
+            {tMeals("carbsAbbr")}{" "}
+            <b className="font-semibold text-foreground">{nutrition.carbs}</b>
+            <span className="mx-1 text-muted-foreground/30">|</span>
+            {tMeals("fiberAbbr")}{" "}
+            <b className="font-semibold text-foreground">{nutrition.fiber}</b>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const tabs: Array<{
+    value: "RECENT" | "INGREDIENT" | "CUSTOM";
+    shortLabel: string;
+    fullLabel: string;
+    icon: typeof Utensils;
+  }> = [
+    {
+      value: "RECENT",
+      shortLabel: t("tabRecentShort"),
+      fullLabel: t("tabRecent"),
+      icon: Utensils,
+    },
+    {
+      value: "INGREDIENT",
+      shortLabel: t("tabIngredientShort"),
+      fullLabel: t("tabIngredient"),
+      icon: Apple,
+    },
+    {
+      value: "CUSTOM",
+      shortLabel: t("tabCustomShort"),
+      fullLabel: t("tabCustom"),
+      icon: Sparkles,
+    },
+  ];
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent fullScreenMobile className="sm:max-w-2xl md:max-w-3xl sm:max-h-[90vh]">
-        <DialogHeader className="shrink-0 text-left pr-8 pb-1">
-          <DialogTitle className="text-lg sm:text-xl flex items-center gap-2">
-            <Utensils className="w-5 h-5 text-primary shrink-0" />
-            <span>{t("title", { meal: mealTitle })}</span>
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            {t("description")}
-          </DialogDescription>
+      <DialogContent
+        fullScreenMobile
+        className="sm:max-w-lg sm:max-h-[90vh]">
+        <DialogHeader className="shrink-0 text-left pr-6">
+          <DialogTitle>{mealTitle}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
-        {/* Tab Switcher */}
-        <div className="grid grid-cols-3 gap-1 p-1 bg-muted/60 rounded-xl text-xs sm:text-sm font-medium shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab("RECENT")}
-            className={`flex items-center justify-center gap-1.5 py-2 px-1.5 sm:px-3 rounded-lg transition-all ${
-              activeTab === "RECENT"
-                ? "bg-background text-foreground shadow-sm font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}>
-            <Utensils className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
-            <span className="truncate">
-              <span className="sm:hidden">{t("tabRecentShort")}</span>
-              <span className="hidden sm:inline">{t("tabRecent")}</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("CUSTOM")}
-            className={`flex items-center justify-center gap-1.5 py-2 px-1.5 sm:px-3 rounded-lg transition-all ${
-              activeTab === "CUSTOM"
-                ? "bg-background text-foreground shadow-sm font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}>
-            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
-            <span className="truncate">
-              <span className="sm:hidden">{t("tabCustomShort")}</span>
-              <span className="hidden sm:inline">{t("tabCustom")}</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("INGREDIENT")}
-            className={`flex items-center justify-center gap-1.5 py-2 px-1.5 sm:px-3 rounded-lg transition-all ${
-              activeTab === "INGREDIENT"
-                ? "bg-background text-foreground shadow-sm font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}>
-            <Apple className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
-            <span className="truncate">
-              <span className="sm:hidden">{t("tabIngredientShort")}</span>
-              <span className="hidden sm:inline">{t("tabIngredient")}</span>
-            </span>
-          </button>
+        {/* Segmented Tab Switcher */}
+        <div
+          role="tablist"
+          className="grid grid-cols-3 gap-1 p-1 rounded-[14px] bg-secondary/70 border border-border/70 shrink-0">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.value)}
+                className={`flex items-center justify-center gap-1.5 h-8 px-2 rounded-[10px] text-xs font-semibold border transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-background text-primary border-border/80 shadow-sm"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-background/50"
+                }`}>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tab.shortLabel}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* TAB 1: RECENT DISHES */}
         {activeTab === "RECENT" && (
-          <div className="flex-1 overflow-y-auto min-h-0 space-y-5 pt-1 pb-6 pr-0.5 sm:pb-2">
+          <div className="flex-1 overflow-y-auto min-h-0 space-y-4">
             {recentDishes.length === 0 ? (
-               <div className="p-6 text-center border rounded-xl bg-muted/20 space-y-2">
-                  <p className="text-sm font-medium text-muted-foreground">
-                     {t("noRecentDishes")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                     {t("noRecentHint")}
-                  </p>
-               </div>
+              <div className="p-4 text-center rounded-[12px] border border-border/80 bg-secondary/30 space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {t("noRecentDishes")}
+                </p>
+                <p className="text-xs text-muted-foreground/70">
+                  {t("noRecentHint")}
+                </p>
+              </div>
             ) : (
               <>
-                {/* SECTION 1: DISH SELECTION */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      {t("selectRecentDish")}
-                    </Label>
-                    <span className="text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-medium">
-                      {recentDishes.length} {recentDishes.length === 1 ? "страва" : recentDishes.length < 5 ? "страви" : "страв"} • гортайте ↓
-                    </span>
-                  </div>
-                  <div className="relative">
-                    <div className="flex flex-col gap-2 max-h-48 sm:max-h-56 overflow-y-auto pr-1 overscroll-contain">
-                      {recentDishes.map((dish) => {
-                        const isSelected = selectedRecipeId === dish.id;
-                        return (
-                          <div
-                            key={dish.id}
+                  <Label className="text-xs font-medium text-foreground">
+                    {t("selectRecentDish")}
+                  </Label>
+                  <div className="max-h-48 overflow-y-auto rounded-[12px] border border-border/80 bg-card overscroll-contain">
+                    {recentDishes.map((dish, idx) => {
+                      const isSelected = selectedRecipeId === dish.id;
+                      return (
+                        <Fragment key={dish.id}>
+                          {idx > 0 && (
+                            <div className="px-3">
+                              <Separator className="bg-border/45" />
+                            </div>
+                          )}
+                          <button
+                            type="button"
                             onClick={() => setSelectedRecipeId(dish.id)}
-                            className={`p-3 rounded-xl border text-left cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                            className={`w-full px-3 py-2 text-left cursor-pointer transition-colors flex items-center justify-between gap-3 ${
                               isSelected
-                                ? "border-primary bg-primary/5 shadow-xs ring-1 ring-primary/40"
-                                : "border-border/60 hover:border-border hover:bg-muted/40"
+                                ? "bg-primary/10"
+                                : "hover:bg-secondary/40"
                             }`}>
                             <div className="min-w-0 flex-1">
-                              <div className="font-semibold text-sm leading-snug">{dish.name}</div>
-                              <div className="text-xs text-muted-foreground mt-0.5">
+                              <div className="text-sm font-medium text-foreground truncate">
+                                {dish.name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground/70 tabular-nums mt-0.5">
                                 {dish.cookedWeightGrams
-                                  ? t("cookedWeightLabel", { weight: dish.cookedWeightGrams })
+                                  ? t("cookedWeightLabel", {
+                                      weight: dish.cookedWeightGrams,
+                                    })
                                   : t("noWeightSpecified")}
                               </div>
                             </div>
-                            <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                              isSelected ? "bg-primary text-primary-foreground" : "border-2 border-muted-foreground/30"
-                            }`}>
-                              {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {recentDishes.length > 2 && (
-                      <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-background to-transparent opacity-80" />
-                    )}
+                            {isSelected && (
+                              <Check className="w-4 h-4 text-primary shrink-0" />
+                            )}
+                          </button>
+                        </Fragment>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {selectedRecipe && (
                   <>
-                    {/* SECTION 2: PORTION WEIGHT */}
                     <div className="space-y-2">
-                      <Label htmlFor="dishPortion" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                      <Label
+                        htmlFor="dishPortion"
+                        className="text-xs font-medium text-foreground">
                         {t("howManyGrams")}
                       </Label>
-                      <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/20">
-                        <span className="text-sm font-medium text-foreground truncate mr-2">
-                          {selectedRecipe.name}
+                      <div className="relative">
+                        <Input
+                          id="dishPortion"
+                          type="number"
+                          inputMode="numeric"
+                          value={dishPortionGrams}
+                          onChange={(e) => setDishPortionGrams(e.target.value)}
+                          className="pr-8"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                          {tMeals("grams")}
                         </span>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Input
-                            id="dishPortion"
-                            type="number"
-                            min={1}
-                            max={5000}
-                            value={dishPortionGrams}
-                            onChange={(e) => setDishPortionGrams(Number(e.target.value))}
-                            className="w-24 text-right font-bold text-base h-9 bg-background"
-                          />
-                          <span className="text-sm font-semibold text-muted-foreground">{tMeals("grams")}</span>
-                        </div>
                       </div>
                     </div>
 
-                    {/* SECTION 3: NUTRITION DISPLAY */}
-                    <div className="space-y-2">
-                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                        {t("portionCalculated", { grams: dishPortionGrams })}
-                      </Label>
-                      <NutritionDisplay nutrition={recipePortionNutrition} />
-                    </div>
+                    {renderPortionPreview(safeDishGrams, recipePortionNutrition)}
 
-                    {/* SECTION 4: SUBMIT BUTTON */}
-                    <div>
-                      <Button
-                        onClick={handleAddRecentDish}
-                        disabled={isPending || !dishPortionGrams}
-                        className="w-full font-semibold h-11 text-base shadow-sm">
-                        {isPending ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            {t("adding")}
-                          </>
-                        ) : (
-                          `${t("addDishBtn")} • ${dishPortionGrams} ${tMeals("grams")}`
-                        )}
-                      </Button>
-                    </div>
+                    <Button
+                      onClick={handleAddRecentDish}
+                      disabled={isPending || safeDishGrams <= 0}
+                      className="w-full">
+                      {isPending ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {t("adding")}
+                        </>
+                      ) : (
+                        `${t("addDishBtn")} · ${safeDishGrams} ${tMeals("grams")}`
+                      )}
+                    </Button>
                   </>
                 )}
               </>
@@ -360,166 +422,78 @@ export function AddFoodModal({
           </div>
         )}
 
-        {/* TAB 2: ONE-TIME CUSTOM FOOD */}
-        {activeTab === "CUSTOM" && (
-          <div className="flex-1 overflow-y-auto min-h-0 space-y-5 pt-1 pb-6 pr-0.5 sm:pb-2">
-            {/* SECTION 1: NAME AND WEIGHT */}
-            <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                {t("customTitle")}
-              </Label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <Input
-                  id="customName"
-                  placeholder={t("customDishName")}
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  className="h-10"
-                />
-
-                <Input
-                  id="customWeight"
-                  type="number"
-                  placeholder={t("customPortionWeight")}
-                  value={customWeight}
-                  onChange={(e) => setCustomWeight(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="h-10"
-                />
-              </div>
-            </div>
-
-            {/* SECTION 2: NUTRIENTS */}
-            <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                {t("customCalories")} + БЖВ
-              </Label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                <div className="space-y-1">
-                  <span className="text-[11px] font-medium text-muted-foreground ml-1">{t("customCalories")}</span>
-                  <Input
-                    id="customCalories"
-                    type="number"
-                    step="0.1"
-                    placeholder="0"
-                    value={customCalories}
-                    onChange={(e) => setCustomCalories(e.target.value === "" ? "" : Number(e.target.value))}
-                    className="h-10"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[11px] font-medium text-muted-foreground ml-1">{t("customProtein")}</span>
-                  <Input
-                    id="customProtein"
-                    type="number"
-                    step="0.1"
-                    placeholder="0"
-                    value={customProtein}
-                    onChange={(e) => setCustomProtein(e.target.value === "" ? "" : Number(e.target.value))}
-                    className="h-10"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[11px] font-medium text-muted-foreground ml-1">{t("customFat")}</span>
-                  <Input
-                    id="customFat"
-                    type="number"
-                    step="0.1"
-                    placeholder="0"
-                    value={customFat}
-                    onChange={(e) => setCustomFat(e.target.value === "" ? "" : Number(e.target.value))}
-                    className="h-10"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[11px] font-medium text-muted-foreground ml-1">{t("customCarbs")}</span>
-                  <Input
-                    id="customCarbs"
-                    type="number"
-                    step="0.1"
-                    placeholder="0"
-                    value={customCarbs}
-                    onChange={(e) => setCustomCarbs(e.target.value === "" ? "" : Number(e.target.value))}
-                    className="h-10"
-                  />
-                </div>
-
-                <div className="space-y-1 col-span-2 sm:col-span-1 md:col-span-1">
-                  <span className="text-[11px] font-medium text-muted-foreground ml-1">{t("customFiber")}</span>
-                  <Input
-                    id="customFiber"
-                    type="number"
-                    step="0.1"
-                    placeholder="0"
-                    value={customFiber}
-                    onChange={(e) => setCustomFiber(e.target.value === "" ? "" : Number(e.target.value))}
-                    className="h-10"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* SECTION 3: SUBMIT */}
-            <div>
-              <Button
-                onClick={handleAddCustom}
-                disabled={isPending || !customName.trim()}
-                className="w-full font-semibold h-11 text-base shadow-sm">
-                {isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {t("adding")}
-                  </>
-                ) : (
-                  t("addCustomBtn")
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: INGREDIENT FROM DATABASE */}
+        {/* TAB 2: INGREDIENT FROM DATABASE */}
         {activeTab === "INGREDIENT" && (
-          <div className="flex-1 overflow-y-auto min-h-0 space-y-5 pt-1 pb-6 pr-0.5 sm:pb-2">
-            {/* SECTION 1: SEARCH */}
+          <div className="flex-1 overflow-y-auto min-h-0 space-y-4">
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+              <Label className="text-xs font-medium text-foreground">
                 {t("searchIngredientLabel")}
               </Label>
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
+                <Search className="pointer-events-none w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder={t("searchIngredientPlaceholder")}
                   value={ingredientSearch}
                   onChange={(e) => setIngredientSearch(e.target.value)}
-                  className="pl-9 h-10"
+                  className="pl-9"
                 />
               </div>
 
-              <div className="max-h-44 sm:max-h-48 overflow-y-auto border rounded-xl divide-y mt-2">
+              <div className="max-h-48 overflow-y-auto rounded-[12px] border border-border/80 bg-card overscroll-contain">
                 {ingredientsList.length > 0 ? (
-                  ingredientsList.map((ing) => {
+                  ingredientsList.map((ing, idx) => {
                     const isSelected = selectedIngredient?.id === ing.id;
                     return (
-                      <div
-                        key={ing.id}
-                        onClick={() => setSelectedIngredient(ing)}
-                        className={`p-2.5 text-sm flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors ${
-                          isSelected ? "bg-primary/10 font-semibold" : ""
-                        }`}>
-                        <span className="break-words">{ing.name}</span>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">
-                          {t("ingredientPer100g", {
-                            calories: ing.caloriesPer100g,
-                            protein: ing.proteinPer100g,
-                            fat: ing.fatPer100g,
-                            carbs: ing.carbsPer100g,
-                            fiber: ing.fiberPer100g || 0,
-                          })}
-                        </span>
-                      </div>
+                      <Fragment key={ing.id}>
+                        {idx > 0 && (
+                          <div className="px-3">
+                            <Separator className="bg-border/45" />
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedIngredient(ing)}
+                          className={`w-full px-3 py-2 text-left cursor-pointer transition-colors flex items-center justify-between gap-3 ${
+                            isSelected
+                              ? "bg-primary/10"
+                              : "hover:bg-secondary/40"
+                          }`}>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium text-foreground truncate">
+                              {ing.name}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground/70 tabular-nums mt-0.5">
+                              <span className="font-semibold text-foreground">
+                                {Number(ing.caloriesPer100g).toFixed(0)}{" "}
+                                {tMeals("kcal")}
+                              </span>
+                              <span className="mx-1 text-muted-foreground/30">
+                                |
+                              </span>
+                              {tMeals("proteinAbbr")}{" "}
+                              {Number(ing.proteinPer100g).toFixed(0)}
+                              <span className="mx-1 text-muted-foreground/30">
+                                |
+                              </span>
+                              {tMeals("fatAbbr")}{" "}
+                              {Number(ing.fatPer100g).toFixed(0)}
+                              <span className="mx-1 text-muted-foreground/30">
+                                |
+                              </span>
+                              {tMeals("carbsAbbr")}{" "}
+                              {Number(ing.carbsPer100g).toFixed(0)}
+                              <span className="mx-1 text-muted-foreground/30">
+                                |
+                              </span>
+                              {tMeals("fiberAbbr")}{" "}
+                              {Number(ing.fiberPer100g || 0).toFixed(0)}
+                            </p>
+                          </div>
+                          {isSelected && (
+                            <Check className="w-4 h-4 text-primary shrink-0" />
+                          )}
+                        </button>
+                      </Fragment>
                     );
                   })
                 ) : (
@@ -532,56 +506,182 @@ export function AddFoodModal({
 
             {selectedIngredient && (
               <>
-                {/* SECTION 2: WEIGHT */}
                 <div className="space-y-2">
-                  <Label htmlFor="ingPortion" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                  <Label
+                    htmlFor="ingPortion"
+                    className="text-xs font-medium text-foreground">
                     {t("ingredientWeight")}
                   </Label>
-                  <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/20">
-                    <span className="text-sm font-medium text-foreground truncate mr-2">
-                      {selectedIngredient.name}
+                  <div className="relative">
+                    <Input
+                      id="ingPortion"
+                      type="number"
+                      inputMode="numeric"
+                      value={ingredientPortionGrams}
+                      onChange={(e) =>
+                        setIngredientPortionGrams(e.target.value)
+                      }
+                      className="pr-8"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                      {tMeals("grams")}
                     </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Input
-                        id="ingPortion"
-                        type="number"
-                        min={1}
-                        max={5000}
-                        value={ingredientPortionGrams}
-                        onChange={(e) => setIngredientPortionGrams(Number(e.target.value))}
-                        className="w-24 text-right font-bold text-base h-9 bg-background"
-                      />
-                      <span className="text-sm font-semibold text-muted-foreground">{tMeals("grams")}</span>
-                    </div>
                   </div>
                 </div>
 
-                {/* SECTION 3: NUTRITION */}
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                    {t("portionCalculated", { grams: ingredientPortionGrams })}
-                  </Label>
-                  <NutritionDisplay nutrition={ingredientPortionNutrition} />
-                </div>
+                {renderPortionPreview(
+                  safeIngredientGrams,
+                  ingredientPortionNutrition
+                )}
 
-                {/* SECTION 4: SUBMIT */}
-                <div>
-                  <Button
-                    onClick={handleAddIngredient}
-                    disabled={isPending || !ingredientPortionGrams}
-                    className="w-full font-semibold h-11 text-base shadow-sm">
-                    {isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        {t("adding")}
-                      </>
-                    ) : (
-                      `${t("addIngredientBtn")} • ${ingredientPortionGrams} ${tMeals("grams")}`
-                    )}
-                  </Button>
-                </div>
+                <Button
+                  onClick={handleAddIngredient}
+                  disabled={isPending || safeIngredientGrams <= 0}
+                  className="w-full">
+                  {isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {t("adding")}
+                    </>
+                  ) : (
+                    `${t("addIngredientBtn")} · ${safeIngredientGrams} ${tMeals("grams")}`
+                  )}
+                </Button>
               </>
             )}
+          </div>
+        )}
+
+        {/* TAB 3: ONE-TIME CUSTOM FOOD */}
+        {activeTab === "CUSTOM" && (
+          <div className="flex-1 overflow-y-auto min-h-0 space-y-4">
+            <div className="space-y-2">
+              <Label
+                htmlFor="customName"
+                className="text-xs font-medium text-foreground">
+                {t("customDishName")}
+              </Label>
+              <Input
+                id="customName"
+                placeholder={t("customDishPlaceholder")}
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label
+                  htmlFor="customWeight"
+                  className="text-xs font-medium text-foreground">
+                  {t("customPortionWeight")}
+                </Label>
+                <Input
+                  id="customWeight"
+                  type="number"
+                  inputMode="numeric"
+                  placeholder={tMeals("grams")}
+                  value={customWeight}
+                  onChange={(e) => setCustomWeight(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="customCalories"
+                  className="text-xs font-medium text-foreground">
+                  {t("customCalories")}
+                </Label>
+                <Input
+                  id="customCalories"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={customCalories}
+                  onChange={(e) => setCustomCalories(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="space-y-2">
+                <Label
+                  htmlFor="customProtein"
+                  className="text-xs font-medium text-foreground">
+                  {t("customProtein")}
+                </Label>
+                <Input
+                  id="customProtein"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={customProtein}
+                  onChange={(e) => setCustomProtein(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="customFat"
+                  className="text-xs font-medium text-foreground">
+                  {t("customFat")}
+                </Label>
+                <Input
+                  id="customFat"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={customFat}
+                  onChange={(e) => setCustomFat(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="customCarbs"
+                  className="text-xs font-medium text-foreground">
+                  {t("customCarbs")}
+                </Label>
+                <Input
+                  id="customCarbs"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={customCarbs}
+                  onChange={(e) => setCustomCarbs(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="customFiber"
+                  className="text-xs font-medium text-foreground">
+                  {t("customFiber")}
+                </Label>
+                <Input
+                  id="customFiber"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={customFiber}
+                  onChange={(e) => setCustomFiber(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <Button
+              onClick={handleAddCustom}
+              disabled={isPending || !customName.trim()}
+              className="w-full">
+              {isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {t("adding")}
+                </>
+              ) : (
+                t("addCustomBtn")
+              )}
+            </Button>
           </div>
         )}
       </DialogContent>
