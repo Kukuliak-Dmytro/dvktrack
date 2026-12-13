@@ -388,8 +388,7 @@ export function AddFoodModal({
                       <div className="relative">
                         <Input
                           id="dishPortion"
-                          type="number"
-                          inputMode="numeric"
+                          variant="number"
                           value={dishPortionGrams}
                           onChange={(e) => setDishPortionGrams(e.target.value)}
                           className="pr-8"
@@ -515,8 +514,7 @@ export function AddFoodModal({
                   <div className="relative">
                     <Input
                       id="ingPortion"
-                      type="number"
-                      inputMode="numeric"
+                      variant="number"
                       value={ingredientPortionGrams}
                       onChange={(e) =>
                         setIngredientPortionGrams(e.target.value)
@@ -578,8 +576,7 @@ export function AddFoodModal({
                 </Label>
                 <Input
                   id="customWeight"
-                  type="number"
-                  inputMode="numeric"
+                  variant="number"
                   placeholder={tMeals("grams")}
                   value={customWeight}
                   onChange={(e) => setCustomWeight(e.target.value)}
@@ -594,8 +591,7 @@ export function AddFoodModal({
                 </Label>
                 <Input
                   id="customCalories"
-                  type="number"
-                  inputMode="decimal"
+                  variant="number"
                   placeholder="0"
                   value={customCalories}
                   onChange={(e) => setCustomCalories(e.target.value)}
@@ -612,8 +608,7 @@ export function AddFoodModal({
                 </Label>
                 <Input
                   id="customProtein"
-                  type="number"
-                  inputMode="decimal"
+                  variant="number"
                   placeholder="0"
                   value={customProtein}
                   onChange={(e) => setCustomProtein(e.target.value)}
@@ -628,8 +623,7 @@ export function AddFoodModal({
                 </Label>
                 <Input
                   id="customFat"
-                  type="number"
-                  inputMode="decimal"
+                  variant="number"
                   placeholder="0"
                   value={customFat}
                   onChange={(e) => setCustomFat(e.target.value)}
@@ -644,8 +638,7 @@ export function AddFoodModal({
                 </Label>
                 <Input
                   id="customCarbs"
-                  type="number"
-                  inputMode="decimal"
+                  variant="number"
                   placeholder="0"
                   value={customCarbs}
                   onChange={(e) => setCustomCarbs(e.target.value)}
@@ -660,8 +653,7 @@ export function AddFoodModal({
                 </Label>
                 <Input
                   id="customFiber"
-                  type="number"
-                  inputMode="decimal"
+                  variant="number"
                   placeholder="0"
                   value={customFiber}
                   onChange={(e) => setCustomFiber(e.target.value)}

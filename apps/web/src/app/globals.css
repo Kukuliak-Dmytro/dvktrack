@@ -34,6 +34,9 @@
   --space-12: 3rem;    /* 48px */
   --space-16: 4rem;    /* 64px */
 
+  /* Focus Ring */
+  --focus-ring-width: 1px;
+
   /* 2 Unified Shadows: shadow-sm (bottom only) & shadow-lg (omnidirectional 3D) */
   --shadow-sm: 0 4px 6px -2px rgba(45, 35, 20, 0.08);
   --shadow-lg: 0 0 16px 2px rgba(45, 35, 20, 0.08), 0 8px 24px -2px rgba(45, 35, 20, 0.12);

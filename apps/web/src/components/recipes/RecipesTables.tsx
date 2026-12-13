@@ -43,6 +43,8 @@ export default function RecipesTables({
   const recipes = data?.recipes || [];
   const { mutate: toggleStatus } = useToggleRecipeStatus();
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  const selectedRecipe =
+    recipes.find((r: RecipeResponse) => r.id === selectedRecipeId) || null;
 
   const handleToggleStatus = (recipe: RecipeResponse) => {
     const nextStatus = recipe.status === "RECENT" ? "ARCHIVED" : "RECENT";
@@ -174,20 +176,15 @@ export default function RecipesTables({
                     )}
                   </Button>
 
-                  <RecipeUpdateForm
-                    recipe={recipe}
-                    isOpen={selectedRecipeId === recipe.id}
-                    onOpenChange={(open) => {
-                      setSelectedRecipeId(open ? recipe.id : null);
-                    }}>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={tCommon("edit")}
-                      className="text-muted-foreground hover:text-foreground">
-                      <Pencil className="w-3.5 h-3.5" />
-                    </Button>
-                  </RecipeUpdateForm>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={tCommon("edit")}
+                    onClick={() => setSelectedRecipeId(recipe.id)}
+                    className="text-muted-foreground hover:text-foreground">
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
 
                   <RecipeDelete recipe={recipe}>
                     <Button
@@ -204,6 +201,16 @@ export default function RecipesTables({
           </Fragment>
         );
       })}
+
+      {selectedRecipe && (
+        <RecipeUpdateForm
+          recipe={selectedRecipe}
+          isOpen={Boolean(selectedRecipeId)}
+          onOpenChange={(open) => {
+            if (!open) setSelectedRecipeId(null);
+          }}
+        />
+      )}
     </div>
   );
 }

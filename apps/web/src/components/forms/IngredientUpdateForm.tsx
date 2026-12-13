@@ -112,9 +112,7 @@ export function IngredientUpdateForm({
               {t("calories")}
             </Label>
             <Input
-              type="number"
-              step="any"
-              inputMode="decimal"
+              variant="number"
               id="edit-ing-calories"
               {...register("caloriesPer100g")}
             />
@@ -133,9 +131,7 @@ export function IngredientUpdateForm({
                 {t("protein")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="edit-ing-protein"
                 {...register("proteinPer100g")}
               />
@@ -153,9 +149,7 @@ export function IngredientUpdateForm({
                 {t("fat")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="edit-ing-fat"
                 {...register("fatPer100g")}
               />
@@ -173,9 +167,7 @@ export function IngredientUpdateForm({
                 {t("carbs")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="edit-ing-carbs"
                 {...register("carbsPer100g")}
               />
@@ -193,9 +185,7 @@ export function IngredientUpdateForm({
                 {t("fiber")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="edit-ing-fiber"
                 {...register("fiberPer100g")}
               />

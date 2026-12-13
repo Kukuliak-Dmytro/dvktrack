@@ -236,7 +236,14 @@ All modals and dialogs (`DialogContent` and custom modal layouts) must strictly 
 - **Input (`src/components/ui/input.tsx`)**:
   - Height: **`36px`** (`h-9`).
   - Border radius: **`12px`** (`rounded-[12px]`).
-- **No Unjustified Component Style Overrides**:
-  - Never override base UI primitive styles (`Input`, `Button`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DropdownMenuItem`, etc.) via `className` unless there is an explicit, justified layout requirement (e.g., `pr-8` for a trailing unit adornment or `w-full`). Always rely on the canonical styles defined inside `src/components/ui/`.
+  - Numeric variant (`variant="number"`): sets `type="number"`, `min={0}`, `step="any"`, `inputMode="decimal"`, `tabular-nums`, and blocks `-`/`e`/`E` keys so values cannot go negative while still allowing full clearing. Always use `variant="number"` for weights, calories, and macros.
+- **Textarea (`src/components/ui/textarea.tsx`)**:
+  - No manual resize handle (`resize-none`).
+  - Auto-grows with content (`field-sizing-content`, `min-h-9`).
+  - Border radius: **`12px`** (`rounded-[12px]`).
+- **Reuse Base UI Components As-Is (Modify Only When Explicitly Requested)**:
+  - Always reuse shared UI primitives (`Input`, `Textarea`, `Button`, `Dialog`, `DropdownMenu`, etc.) from `src/components/ui/` without changes.
+  - Only modify files in `src/components/ui/` when the user explicitly asks to update that component.
+  - Never override base UI primitive styles via `className` unless there is an explicit, justified layout requirement (e.g., `pr-8` for a trailing unit adornment or `w-full`).
 - **Concise UI Copy (No Parentheses / Less Explanation)**:
   - Avoid parentheses `(...)` and redundant explanations in labels, buttons, badges, and headings (e.g., use `Archive` instead of `To archive (eaten)`, `Protein` instead of `Protein (g)`, `Description` instead of `Description / Notes (optional)`). Keep UI text minimal and scannable.

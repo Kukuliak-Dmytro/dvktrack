@@ -59,8 +59,9 @@ Detailed architecture & deployment documentation:
    - Implement the smallest, cleanest blast-radius change that fully satisfies the task and passes verification.
    - Avoid introducing new dependencies or touching unrelated files.
 
-4. **Do Not Override Base UI Component Styles Without Reason**:
-   - Use canonical styles from `apps/web/src/components/ui/` (`Input`, `Button`, `Dialog`, `DropdownMenu`, etc.) as-is.
+4. **Reuse Base UI Components As-Is (Do Not Modify or Override Unless Requested)**:
+   - Always reuse canonical components from `apps/web/src/components/ui/` (`Input`, `Textarea`, `Button`, `Dialog`, `DropdownMenu`, etc.) without changes.
+   - Only modify a base component in `apps/web/src/components/ui/` when the user explicitly asks to change that component.
    - Do not pass ad-hoc `className` overrides for height, border-radius, padding, or typography on shared UI components unless there is an explicit, justified reason.
 
 5. **Concise UI Copy — No Parenthetical Explanations**:

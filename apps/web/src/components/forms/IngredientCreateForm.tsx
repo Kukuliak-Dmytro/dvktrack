@@ -106,9 +106,7 @@ export function IngredientCreateForm({
               {t("calories")}
             </Label>
             <Input
-              type="number"
-              step="any"
-              inputMode="decimal"
+              variant="number"
               id="create-ing-calories"
               {...register("caloriesPer100g")}
               placeholder={t("caloriesPlaceholder")}
@@ -128,9 +126,7 @@ export function IngredientCreateForm({
                 {t("protein")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="create-ing-protein"
                 {...register("proteinPer100g")}
                 placeholder={t("proteinPlaceholder")}
@@ -149,9 +145,7 @@ export function IngredientCreateForm({
                 {t("fat")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="create-ing-fat"
                 {...register("fatPer100g")}
                 placeholder={t("fatPlaceholder")}
@@ -170,9 +164,7 @@ export function IngredientCreateForm({
                 {t("carbs")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="create-ing-carbs"
                 {...register("carbsPer100g")}
                 placeholder={t("carbsPlaceholder")}
@@ -191,9 +183,7 @@ export function IngredientCreateForm({
                 {t("fiber")}
               </Label>
               <Input
-                type="number"
-                step="any"
-                inputMode="decimal"
+                variant="number"
                 id="create-ing-fiber"
                 {...register("fiberPer100g")}
                 placeholder={t("fiberPlaceholder")}

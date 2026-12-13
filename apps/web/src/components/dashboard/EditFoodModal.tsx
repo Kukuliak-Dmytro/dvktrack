@@ -174,8 +174,7 @@ export function EditFoodModal({
                 <div className="relative">
                   <Input
                     id="edit-weight"
-                    type="number"
-                    inputMode="numeric"
+                    variant="number"
                     required
                     value={weightGrams}
                     onChange={(e) => setWeightGrams(e.target.value)}
@@ -236,8 +235,7 @@ export function EditFoodModal({
                   </Label>
                   <Input
                     id="custom-weight"
-                    type="number"
-                    inputMode="numeric"
+                    variant="number"
                     value={customWeight}
                     onChange={(e) => setCustomWeight(e.target.value)}
                     placeholder={tMeals("grams")}
@@ -250,8 +248,7 @@ export function EditFoodModal({
                   </Label>
                   <Input
                     id="custom-calories"
-                    type="number"
-                    inputMode="decimal"
+                    variant="number"
                     required
                     value={customCalories}
                     onChange={(e) => setCustomCalories(e.target.value)}
@@ -267,8 +264,7 @@ export function EditFoodModal({
                   </Label>
                   <Input
                     id="custom-p"
-                    type="number"
-                    inputMode="decimal"
+                    variant="number"
                     value={customProtein}
                     onChange={(e) => setCustomProtein(e.target.value)}
                   />
@@ -280,8 +276,7 @@ export function EditFoodModal({
                   </Label>
                   <Input
                     id="custom-f"
-                    type="number"
-                    inputMode="decimal"
+                    variant="number"
                     value={customFat}
                     onChange={(e) => setCustomFat(e.target.value)}
                   />
@@ -293,8 +288,7 @@ export function EditFoodModal({
                   </Label>
                   <Input
                     id="custom-c"
-                    type="number"
-                    inputMode="decimal"
+                    variant="number"
                     value={customCarbs}
                     onChange={(e) => setCustomCarbs(e.target.value)}
                   />
@@ -306,8 +300,7 @@ export function EditFoodModal({
                   </Label>
                   <Input
                     id="custom-fib"
-                    type="number"
-                    inputMode="decimal"
+                    variant="number"
                     value={customFiber}
                     onChange={(e) => setCustomFiber(e.target.value)}
                   />

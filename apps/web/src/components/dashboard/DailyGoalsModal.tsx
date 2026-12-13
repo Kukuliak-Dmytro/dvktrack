@@ -143,8 +143,7 @@ export function DailyGoalsModal({
               </Label>
               <Input
                 id="maintenanceCalories"
-                type="number"
-                inputMode="numeric"
+                variant="number"
                 {...register("maintenanceCalories")}
                 placeholder="2850"
               />
@@ -163,8 +162,7 @@ export function DailyGoalsModal({
               </Label>
               <Input
                 id="calories"
-                type="number"
-                inputMode="numeric"
+                variant="number"
                 {...register("calories")}
                 placeholder="2200"
               />
@@ -210,8 +208,7 @@ export function DailyGoalsModal({
               </Label>
               <Input
                 id="protein"
-                type="number"
-                inputMode="decimal"
+                variant="number"
                 {...register("protein")}
                 placeholder="150"
               />
@@ -230,8 +227,7 @@ export function DailyGoalsModal({
               </Label>
               <Input
                 id="fat"
-                type="number"
-                inputMode="decimal"
+                variant="number"
                 {...register("fat")}
                 placeholder="65"
               />
@@ -248,8 +244,7 @@ export function DailyGoalsModal({
               </Label>
               <Input
                 id="carbs"
-                type="number"
-                inputMode="decimal"
+                variant="number"
                 {...register("carbs")}
                 placeholder="230"
               />
@@ -268,8 +263,7 @@ export function DailyGoalsModal({
               </Label>
               <Input
                 id="fiber"
-                type="number"
-                inputMode="decimal"
+                variant="number"
                 {...register("fiber")}
                 placeholder="30"
               />
