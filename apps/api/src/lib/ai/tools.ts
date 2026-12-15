@@ -274,10 +274,15 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               name: z.string().describe("Назва інгредієнта"),
               quantityGrams: z.number().describe("Вага сирого інгредієнта в грамах"),
               ingredientId: z.string().optional().describe("ID інгредієнта у базі якщо відомий"),
+              caloriesPer100g: z.number().optional().describe("Калорійність на 100г сирого інгредієнта (обов'язково, якщо немає ingredientId)"),
+              proteinPer100g: z.number().optional().describe("Білки на 100г сирого інгредієнта"),
+              fatPer100g: z.number().optional().describe("Жири на 100г сирого інгредієнта"),
+              carbsPer100g: z.number().optional().describe("Вуглеводи на 100г сирого інгредієнта"),
+              fiberPer100g: z.number().optional().describe("Клітковина на 100г сирого інгредієнта"),
             })
           )
           .min(1)
-          .describe("Список інгредієнтів страви з їхньою сирою вагою в грамах"),
+          .describe("Список інгредієнтів страви з їхньою сирою вагою в грамах та КБЖВК на 100г"),
       }),
       execute: async (args: {
         name: string;
@@ -289,6 +294,11 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           name: string;
           quantityGrams: number;
           ingredientId?: string;
+          caloriesPer100g?: number;
+          proteinPer100g?: number;
+          fatPer100g?: number;
+          carbsPer100g?: number;
+          fiberPer100g?: number;
         }>;
       }) => {
         try {
@@ -298,6 +308,9 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
             name: string;
           }> = [];
 
+          const normalizeName = (s: string) =>
+            s.toLowerCase().replace(/,/g, ".").replace(/\s+/g, " ").trim();
+
           const existingIngredients = await prisma.ingredient.findMany({
             where: { OR: [{ userId: null }, { userId }] },
             select: { id: true, name: true },
@@ -306,27 +319,31 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           for (const item of args.ingredients) {
             let matchedId = item.ingredientId;
             if (!matchedId) {
-              const targetLower = item.name.toLowerCase();
+              const targetNorm = normalizeName(item.name);
               const matched =
-                existingIngredients.find((i) => i.name.toLowerCase() === targetLower) ??
-                existingIngredients.find((i) => i.name.toLowerCase().includes(targetLower));
+                existingIngredients.find((i) => normalizeName(i.name) === targetNorm) ??
+                existingIngredients.find((i) => normalizeName(i.name).includes(targetNorm));
               if (matched) {
                 matchedId = matched.id;
-              } else {
+              } else if (item.caloriesPer100g !== undefined) {
                 const newIng = await prisma.ingredient.create({
                   data: {
                     userId,
                     name: item.name,
-                    caloriesPer100g: 100,
-                    proteinPer100g: 5,
-                    carbsPer100g: 15,
-                    fatPer100g: 2,
-                    fiberPer100g: 1,
+                    caloriesPer100g: item.caloriesPer100g,
+                    proteinPer100g: item.proteinPer100g ?? 0,
+                    carbsPer100g: item.carbsPer100g ?? 0,
+                    fatPer100g: item.fatPer100g ?? 0,
+                    fiberPer100g: item.fiberPer100g ?? 0,
                     isCustom: true,
                   },
                 });
                 matchedId = newIng.id;
                 existingIngredients.push({ id: newIng.id, name: newIng.name });
+              } else {
+                return {
+                  error: `Інгредієнт "${item.name}" не знайдено в базі. Повтори виклик create_dish і передай для нього caloriesPer100g, proteinPer100g, fatPer100g, carbsPer100g, fiberPer100g.`,
+                };
               }
             }
 
