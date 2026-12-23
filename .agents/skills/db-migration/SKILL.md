@@ -8,6 +8,15 @@ description: >-
 
 `apps/api` uses Prisma (`apps/api/prisma/schema.prisma`, SQLite provider, WASM client output at `apps/api/src/generated/prisma`) for schema & types, and Wrangler D1 SQL files in `apps/api/migrations/` for execution.
 
+## Zero-Downtime Rule: Expand and Contract
+
+CI runs `yarn --cwd apps/api db:migrate:remote` **before** deploying the new `dvktrack-api` Worker. Every migration **must work safely with both the currently deployed code and the new code**:
+
+- **Expand first**: Add new tables, nullable columns, columns with defaults, or new indexes in a release that works with existing code.
+- **Migrate code**: Deploy application code that reads/writes the new schema (backfilling if needed) while tolerating both old and new states.
+- **Contract later**: Only drop or rename obsolete columns, tables, or tighten `NOT NULL`/unique constraints in a **subsequent** release after production code no longer reads or writes them.
+- **Never** drop or rename a live column/table in the same release that removes references to it in `apps/api`.
+
 ## Steps
 
 ### 1. Edit Schema
@@ -33,14 +42,16 @@ npx prisma migrate diff \
   --script > apps/api/migrations/<NNNN>_<name>.sql
 ```
 
-> Inspect the generated `.sql` file carefully before applying. SQLite table rebuilds (`PRAGMA foreign_keys=OFF; CREATE TABLE new_...`) are normal for column drops/type changes—verify no unintended data loss occurs.
+> Inspect the generated `.sql` file carefully before applying. SQLite table rebuilds (`PRAGMA foreign_keys=OFF; CREATE TABLE new_...`) are normal for column drops/type changes—verify expand-and-contract compatibility and confirm no unintended data loss occurs.
 
 ### 4. Apply Locally, Regenerate Client & Verify
 
 ```bash
 yarn db:migrate:local
 yarn db:generate
+yarn lint
 yarn typecheck
+yarn test
 ```
 
 ### 5. Production Application
