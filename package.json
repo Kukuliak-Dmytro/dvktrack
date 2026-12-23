@@ -12,11 +12,17 @@
     "dev:api": "yarn --cwd apps/api dev",
     "build": "yarn --cwd apps/web build",
     "build:web": "yarn --cwd apps/web build",
+    "lint": "biome lint",
     "typecheck": "yarn --cwd packages/shared typecheck && yarn --cwd apps/api typecheck && yarn --cwd apps/web typecheck",
+    "test": "vitest run",
     "db:generate": "yarn --cwd apps/api db:generate",
     "db:migrate:local": "yarn --cwd apps/api db:migrate:local",
     "db:migrate:remote": "yarn --cwd apps/api db:migrate:remote",
     "deploy:api": "yarn --cwd apps/api deploy",
     "deploy:web": "yarn --cwd apps/web deploy"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "vitest": "^5.1.2"
   }
 }

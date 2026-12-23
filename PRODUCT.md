@@ -44,7 +44,7 @@ dvkTrack (`track.dvkpowered.org`) is an AI-augmented nutrition and calorie track
 - Live application codebase in `apps/web`, `apps/api`, and `packages/shared`.
 - Bilingual dictionaries in `apps/web/src/messages/uk.json` and `apps/web/src/messages/en.json`.
 - Brand logo components in `apps/web/src/components/ui/dvk-logo.tsx` and favicons in `apps/web/public/`.
-- Existing design guidelines in `.agent/rules/design-system.md`.
+- Existing design guidelines in `.agents/rules/design-system.md`.
 - **Absences**: No public testimonials, third-party reviews, user count benchmarks, or pricing tiers exist; future work must not fabricate them.
 
 ## Product Principles
