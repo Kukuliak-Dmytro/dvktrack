@@ -1,3 +1,9 @@
+---
+trigger: glob
+globs: "**/apps/web/src/**/*.tsx, **/apps/web/src/**/*.css, **/apps/web/src/messages/*.json"
+description: "dvkTrack UI design system, color tokens, radius hierarchy, modal/input specs, base UI component integrity, and concise UI copy rules."
+---
+
 # 🎨 dvkTrack — Design System & Component Guidelines
 
 ## Overview
@@ -21,29 +27,20 @@ Border radiuses are strictly bound to element height across all inputs, cards, d
 
 ## 2. Button Specifications
 
-All interactive buttons in `src/components/ui/button.tsx` strictly observe these three standardized size variants:
+All interactive buttons in `apps/web/src/components/ui/button.tsx` use these canonical `variant` and `size` options (do not invent other sizes like `"md"`):
 
 ```tsx
 interface ButtonProps {
-  size?: "default" | "md" | "sm"; // default: 40px, md: 36px, sm: 32px
+  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "mutedLink" | "none";
+  size?: "default" | "sm" | "lg" | "icon" | "icon-sm" | "icon-lg";
 }
 ```
 
-- **`default` (40px)**:
-  - Height: `h-[40px]`
-  - Radius: `rounded-[14px]` (`var(--radius-default)`)
-  - Typography: `text-sm font-semibold`
-  - Horizontal Padding: `px-4`
-- **`md` (36px)**:
-  - Height: `h-[36px]`
-  - Radius: `rounded-[12px]` (`var(--radius-md)`)
-  - Typography: `text-xs font-semibold`
-  - Horizontal Padding: `px-3`
-- **`sm` (32px)**:
-  - Height: `h-[32px]`
-  - Radius: `rounded-[10px]` (`var(--radius-sm)`)
-  - Typography: `text-xs font-medium`
-  - Horizontal Padding: `px-2.5`
+- **`lg` (40px)**: `h-10 px-6` (`has-[>svg]:px-4`)
+- **`default` (36px)**: `h-9 px-4 py-2` (`has-[>svg]:px-3`)
+- **`sm` (32px)**: `h-8 gap-1.5 px-3` (`has-[>svg]:px-2.5`)
+- **Icon buttons**: `icon` (`size-9`), `icon-sm` (`size-8`), `icon-lg` (`size-10`)
+- **`mutedLink` variant**: inline muted text action (`h-auto px-0 py-0 pb-0.5 rounded-none`) with subtle bottom border on hover.
 
 ---
 
@@ -189,7 +186,7 @@ Only two standardized shadows are permitted across the application:
 
 ## 6. DVK Brand Identity Integration
 
-dvkTrack uses the central vector logo components from `src/components/ui/dvk-logo.tsx`:
+dvkTrack uses the central vector logo components from `apps/web/src/components/ui/dvk-logo.tsx`:
 
 ```tsx
 import { DvkLogo, DvkIcon } from "@/components/ui/dvk-logo";
@@ -233,17 +230,21 @@ All modals and dialogs (`DialogContent` and custom modal layouts) must strictly 
 
 ## 9. Input Specifications & Component Style Integrity
 
-- **Input (`src/components/ui/input.tsx`)**:
+- **Input (`apps/web/src/components/ui/input.tsx`)**:
   - Height: **`36px`** (`h-9`).
   - Border radius: **`12px`** (`rounded-[12px]`).
   - Numeric variant (`variant="number"`): sets `type="number"`, `min={0}`, `step="any"`, `inputMode="decimal"`, `tabular-nums`, and blocks `-`/`e`/`E` keys so values cannot go negative while still allowing full clearing. Always use `variant="number"` for weights, calories, and macros.
-- **Textarea (`src/components/ui/textarea.tsx`)**:
+- **Textarea (`apps/web/src/components/ui/textarea.tsx`)**:
   - No manual resize handle (`resize-none`).
   - Auto-grows with content (`field-sizing-content`, `min-h-9`).
   - Border radius: **`12px`** (`rounded-[12px]`).
 - **Reuse Base UI Components As-Is (Modify Only When Explicitly Requested)**:
-  - Always reuse shared UI primitives (`Input`, `Textarea`, `Button`, `Dialog`, `DropdownMenu`, etc.) from `src/components/ui/` without changes.
-  - Only modify files in `src/components/ui/` when the user explicitly asks to update that component.
+  - Always reuse shared UI primitives (`Input`, `Textarea`, `Button`, `Dialog`, `DropdownMenu`, etc.) from `apps/web/src/components/ui/` without changes.
+  - Only modify files in `apps/web/src/components/ui/` when the user explicitly asks to update that component.
   - Never override base UI primitive styles via `className` unless there is an explicit, justified layout requirement (e.g., `pr-8` for a trailing unit adornment or `w-full`).
 - **Concise UI Copy (No Parentheses / Less Explanation)**:
   - Avoid parentheses `(...)` and redundant explanations in labels, buttons, badges, and headings (e.g., use `Archive` instead of `To archive (eaten)`, `Protein` instead of `Protein (g)`, `Description` instead of `Description / Notes (optional)`). Keep UI text minimal and scannable.
+- **Bilingual Parity (`uk` & `en`)**:
+  - Always update both `apps/web/src/messages/uk.json` and `apps/web/src/messages/en.json` together whenever adding, renaming, or removing UI copy keys.
+- **Browser Support**:
+  - Target modern evergreen browsers. Baseline Newly Available features are allowed with lightweight progressive enhancement (no heavy polyfills or extra dependencies).
