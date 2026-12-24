@@ -23,7 +23,7 @@ TypeScript monorepo on **Cloudflare Workers** (`https://track.dvkpowered.org`):
 
 - **`dev`**: Active integration branch. All commits and pushes go to `dev` (or feature branches targeting `dev`).
 - **`main`**: Production branch. **Never commit directly on `main` or push directly to `main`** (enforced by `.agents/hooks.json`).
-- **Releases**: Promote `dev` → `main` exclusively via PR using `/release`. Merging to `main` triggers `.github/workflows/deploy-cf.yml` (`db:generate` → `lint` → `typecheck` → `test` → `db:migrate:remote` → deploy API & Web on `ubuntu-latest`).
+- **Releases**: Promote `dev` → `main` exclusively via PR using `/release`. PRs run `.github/workflows/ci.yml` (`Verify (lint, typecheck, test)`, required green before merge, no migrations); merging to `main` triggers `.github/workflows/deploy-cf.yml` (`db:generate` → `lint` → `typecheck` → `test` → `db:migrate:remote` → deploy API & Web on `ubuntu-latest`).
 - **Pre-push**: `yarn lint`, `yarn typecheck`, and `yarn test` run automatically before `git push` via `.agents/hooks.json`.
 
 ## Engineering Principles
