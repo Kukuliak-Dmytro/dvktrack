@@ -2,6 +2,8 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
+import ukMessages from "@/messages/uk.json";
 import { useChatStore } from "@/stores/useChatStore";
 import { AIChatSidebar } from "../AIChatSidebar";
 
@@ -45,6 +47,13 @@ describe("AIChatSidebar image send", () => {
 
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.includes("/api/ai/sessions")) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
 
       if (url.includes("/api/ai/model")) {
         return new Response(
@@ -90,9 +99,11 @@ describe("AIChatSidebar image send", () => {
     });
 
     const { container } = render(
-      <QueryClientProvider client={queryClient}>
-        <AIChatSidebar isOpen={true} onClose={vi.fn()} />
-      </QueryClientProvider>
+      <NextIntlClientProvider locale="uk" messages={ukMessages}>
+        <QueryClientProvider client={queryClient}>
+          <AIChatSidebar isOpen={true} onClose={vi.fn()} />
+        </QueryClientProvider>
+      </NextIntlClientProvider>
     );
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;

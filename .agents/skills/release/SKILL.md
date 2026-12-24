@@ -30,11 +30,11 @@ Automates promoting `dev` into `main` via a GitHub Pull Request and monitoring t
    ```
    - If `origin/main..origin/dev` is empty, stop and report that `main` is already up to date with `dev`.
    - Note any new D1 SQL migrations under `apps/api/migrations/` so they are highlighted in the PR body.
-4. Verify the target code compiles cleanly (matching CI):
+4. Verify the target code passes all checks (matching CI):
    ```bash
-   yarn --cwd apps/api db:generate && yarn typecheck
+   yarn --cwd apps/api db:generate && yarn lint && yarn typecheck && yarn test
    ```
-   - If running from a branch other than `origin/dev`, check out or verify against `origin/dev` (or ensure the current working tree matches `origin/dev`) so typecheck validates what is actually being released. If typecheck fails, stop and report the errors without creating or merging the PR.
+   - If running from a branch other than `origin/dev`, check out or verify against `origin/dev` (or ensure the current working tree matches `origin/dev`) so checks validate what is actually being released. If any check fails, stop and report the errors without creating or merging the PR.
 
 ### 2. Create (or Reuse) the Pull Request
 
@@ -62,8 +62,8 @@ Automates promoting `dev` into `main` via a GitHub Pull Request and monitoring t
 
 ### 4. Monitor CI/CD Deployment & Verify Production
 
-Merging into `main` triggers `.github/workflows/deploy-cf.yml` on `[self-hosted, minipc-nutrition]` whenever `apps/**`, `packages/**`, `package.json`, `yarn.lock`, or `.github/workflows/deploy-cf.yml` changed. CI runs:
-`yarn install --frozen-lockfile` -> `db:generate` -> `yarn typecheck` -> `db:migrate:remote` -> `apps/api deploy` -> `apps/web deploy`.
+Merging into `main` triggers `.github/workflows/deploy-cf.yml` on `ubuntu-latest` whenever `apps/**`, `packages/**`, `package.json`, `yarn.lock`, `biome.json`, `vitest.config.mts`, or `.github/workflows/deploy-cf.yml` changed. CI runs:
+`yarn install --frozen-lockfile` -> `db:generate` -> `yarn lint` -> `yarn typecheck` -> `yarn test` -> `db:migrate:remote` -> `apps/api deploy` -> `apps/web deploy`.
 
 1. If deploy-triggering paths changed, find and watch the workflow run:
    ```bash

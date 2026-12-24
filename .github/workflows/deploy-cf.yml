@@ -9,6 +9,8 @@ on:
       - "packages/**"
       - "package.json"
       - "yarn.lock"
+      - "biome.json"
+      - "vitest.config.mts"
       - ".github/workflows/deploy-cf.yml"
   workflow_dispatch:
 
@@ -18,25 +20,31 @@ concurrency:
 
 jobs:
   verify-and-deploy:
-    name: Verify & Deploy Cloudflare Workers (Mini PC)
-    runs-on: [self-hosted, minipc-nutrition]
+    name: Verify & Deploy Cloudflare Workers
+    runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install, Verify & Deploy (D1 + API + Web)
-        shell: bash
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Generate Prisma client & verify (lint, typecheck, test)
         run: |
-          set -e
-          export NVM_DIR="$HOME/.nvm"
-          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-          yarn install --frozen-lockfile
           yarn --cwd apps/api db:generate
+          yarn lint
           yarn typecheck
+          yarn test
 
+      - name: Migrate D1 & deploy Workers (API -> Web)
+        run: |
           yarn --cwd apps/api db:migrate:remote
           yarn --cwd apps/api deploy
           yarn --cwd apps/web deploy

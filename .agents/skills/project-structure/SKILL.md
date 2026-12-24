@@ -31,7 +31,7 @@ dvktrack/
 │       ├── project-structure/SKILL.md    # Architectural reference (this skill)
 │       └── release/SKILL.md              # Manual-only PR & merge workflow (dev -> main)
 ├── .github/workflows/
-│   └── deploy-cf.yml                     # Verify + D1 migrate + deploy API & Web on Mini PC runner
+│   └── deploy-cf.yml                     # Verify (lint, typecheck, test) + D1 migrate + deploy API & Web
 ├── packages/
 │   └── shared/                           # @dvktrack/shared (Zero-runtime, pure TS + Zod)
 │       └── src/
