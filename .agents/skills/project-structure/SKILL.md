@@ -31,6 +31,7 @@ dvktrack/
 │       ├── project-structure/SKILL.md    # Architectural reference (this skill)
 │       └── release/SKILL.md              # Manual-only PR & merge workflow (dev -> main)
 ├── .github/workflows/
+│   ├── ci.yml                            # Required PR verification (lint, typecheck, test — no migrations)
 │   └── deploy-cf.yml                     # Verify (lint, typecheck, test) + D1 migrate + deploy API & Web
 ├── packages/
 │   └── shared/                           # @dvktrack/shared (Zero-runtime, pure TS + Zod)

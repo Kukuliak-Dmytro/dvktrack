@@ -51,10 +51,15 @@ Automates promoting `dev` into `main` via a GitHub Pull Request and monitoring t
      --body "<concise bullet summary of commits & migrations>"
    ```
 
-### 3. Merge into `main`
+### 3. Wait for PR CI & Merge into `main`
 
 1. Verify the PR has no merge conflicts (`gh pr view <number> --json mergeable,mergeStateStatus`). If there are conflicts, stop and report them.
-2. Merge the PR into `main` **without deleting `dev`**:
+2. Wait for the required PR CI check (`Verify (lint, typecheck, test)` from `.github/workflows/ci.yml`) to pass:
+   ```bash
+   gh pr checks <number> --watch
+   ```
+   - If CI fails, stop and report the failing job/logs without merging.
+3. Merge the PR into `main` **without deleting `dev`**:
    ```bash
    gh pr merge <number> --merge
    ```
