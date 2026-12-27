@@ -49,7 +49,7 @@ try {
   const cwd = args.Cwd ?? args.cwd ?? payload?.cwd ?? process.cwd();
 
   const blocked = findGitPushes(command, cwd).some(pushesToMain);
-  process.stdout.write(blocked ? `${DENY_RESPONSE}\n` : "{}\n");
+  process.stdout.write(blocked ? `${DENY_RESPONSE}\n` : '{"decision":"allow"}\n');
 } catch {
-  process.stdout.write("{}\n");
+  process.stdout.write('{"decision":"allow"}\n');
 }
