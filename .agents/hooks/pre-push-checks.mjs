@@ -18,6 +18,18 @@ function tailOutput(text) {
   return `... (${lines.length - MAX_OUTPUT_LINES} lines omitted)\n${lines.slice(-MAX_OUTPUT_LINES).join("\n")}`;
 }
 
+function resolveYarnRunner() {
+  const probe = spawnSync("yarn", ["--version"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    shell: process.platform === "win32",
+  });
+  if (probe.status === 0) {
+    return { cmd: "yarn", prefixArgs: [] };
+  }
+  return { cmd: "npx", prefixArgs: ["--yes", "yarn"] };
+}
+
 function runPrePushChecks(gitCwd) {
   const repoRoot = runGit(["rev-parse", "--show-toplevel"], gitCwd) ?? gitCwd;
   const pkgPath = path.join(repoRoot, "package.json");
@@ -26,9 +38,10 @@ function runPrePushChecks(gitCwd) {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
   const scripts = pkg?.scripts ?? {};
   const toRun = CHECK_SCRIPTS.filter((name) => typeof scripts[name] === "string");
+  const { cmd, prefixArgs } = resolveYarnRunner();
 
   for (const script of toRun) {
-    const result = spawnSync("yarn", [script], {
+    const result = spawnSync(cmd, [...prefixArgs, script], {
       cwd: repoRoot,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
