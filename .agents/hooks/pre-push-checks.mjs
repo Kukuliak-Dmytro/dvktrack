@@ -61,7 +61,7 @@ try {
   );
 
   if (activePushes.length === 0) {
-    process.stdout.write("{}\n");
+    process.stdout.write('{"decision":"allow"}\n');
     process.exit(0);
   }
 
@@ -78,7 +78,7 @@ try {
     }
   }
 
-  process.stdout.write("{}\n");
+  process.stdout.write('{"decision":"allow"}\n');
 } catch {
-  process.stdout.write("{}\n");
+  process.stdout.write('{"decision":"allow"}\n');
 }
