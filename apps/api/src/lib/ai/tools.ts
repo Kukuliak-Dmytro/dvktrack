@@ -194,11 +194,11 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         "Створює новий базовий інгредієнт у бібліотеці користувача з вказанням КБЖВ на 100 грамів. ВИКЛИКАТИ ТІЛЬКИ коли користувач ПРЯМО попросив створити або додати новий продукт до бази. Заборонено викликати без прямого прохання користувача.",
       inputSchema: z.object({
         name: z.string().describe("Назва продукту"),
-        caloriesPer100g: z.number().describe("Калорійність на 100г"),
-        proteinPer100g: z.number().describe("Білки на 100г"),
-        carbsPer100g: z.number().describe("Вуглеводи на 100г"),
-        fatPer100g: z.number().describe("Жири на 100г"),
-        fiberPer100g: z.number().optional().default(0).describe("Клітковина на 100г"),
+        caloriesPer100g: z.number().min(0).describe("Калорійність на 100г"),
+        proteinPer100g: z.number().min(0).describe("Білки на 100г"),
+        carbsPer100g: z.number().min(0).describe("Вуглеводи на 100г"),
+        fatPer100g: z.number().min(0).describe("Жири на 100г"),
+        fiberPer100g: z.number().min(0).describe("Клітковина на 100г"),
       }),
       execute: async (args: {
         name: string;
@@ -206,7 +206,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         proteinPer100g: number;
         carbsPer100g: number;
         fatPer100g: number;
-        fiberPer100g?: number;
+        fiberPer100g: number;
       }) => {
         try {
           const existing = await prisma.ingredient.findFirst({
@@ -233,7 +233,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               proteinPer100g: args.proteinPer100g,
               carbsPer100g: args.carbsPer100g,
               fatPer100g: args.fatPer100g,
-              fiberPer100g: args.fiberPer100g ?? 0,
+              fiberPer100g: args.fiberPer100g,
               isCustom: true,
             },
           });
@@ -274,11 +274,11 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
               name: z.string().describe("Назва інгредієнта"),
               quantityGrams: z.number().describe("Вага сирого інгредієнта в грамах"),
               ingredientId: z.string().optional().describe("ID інгредієнта у базі якщо відомий"),
-              caloriesPer100g: z.number().optional().describe("Калорійність на 100г сирого інгредієнта (обов'язково, якщо немає ingredientId)"),
-              proteinPer100g: z.number().optional().describe("Білки на 100г сирого інгредієнта"),
-              fatPer100g: z.number().optional().describe("Жири на 100г сирого інгредієнта"),
-              carbsPer100g: z.number().optional().describe("Вуглеводи на 100г сирого інгредієнта"),
-              fiberPer100g: z.number().optional().describe("Клітковина на 100г сирого інгредієнта"),
+              caloriesPer100g: z.number().min(0).optional().describe("Калорійність на 100г сирого інгредієнта (обов'язково, якщо немає ingredientId)"),
+              proteinPer100g: z.number().min(0).optional().describe("Білки на 100г сирого інгредієнта (обов'язково, якщо немає ingredientId)"),
+              fatPer100g: z.number().min(0).optional().describe("Жири на 100г сирого інгредієнта (обов'язково, якщо немає ingredientId)"),
+              carbsPer100g: z.number().min(0).optional().describe("Вуглеводи на 100г сирого інгредієнта (обов'язково, якщо немає ingredientId)"),
+              fiberPer100g: z.number().min(0).optional().describe("Клітковина на 100г сирого інгредієнта (обов'язково, якщо немає ingredientId)"),
             })
           )
           .min(1)
@@ -325,16 +325,22 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
                 existingIngredients.find((i) => normalizeName(i.name).includes(targetNorm));
               if (matched) {
                 matchedId = matched.id;
-              } else if (item.caloriesPer100g !== undefined) {
+              } else if (
+                item.caloriesPer100g !== undefined &&
+                item.proteinPer100g !== undefined &&
+                item.carbsPer100g !== undefined &&
+                item.fatPer100g !== undefined &&
+                item.fiberPer100g !== undefined
+              ) {
                 const newIng = await prisma.ingredient.create({
                   data: {
                     userId,
                     name: item.name,
                     caloriesPer100g: item.caloriesPer100g,
-                    proteinPer100g: item.proteinPer100g ?? 0,
-                    carbsPer100g: item.carbsPer100g ?? 0,
-                    fatPer100g: item.fatPer100g ?? 0,
-                    fiberPer100g: item.fiberPer100g ?? 0,
+                    proteinPer100g: item.proteinPer100g,
+                    carbsPer100g: item.carbsPer100g,
+                    fatPer100g: item.fatPer100g,
+                    fiberPer100g: item.fiberPer100g,
                     isCustom: true,
                   },
                 });
@@ -342,7 +348,7 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
                 existingIngredients.push({ id: newIng.id, name: newIng.name });
               } else {
                 return {
-                  error: `Інгредієнт "${item.name}" не знайдено в базі. Повтори виклик create_dish і передай для нього caloriesPer100g, proteinPer100g, fatPer100g, carbsPer100g, fiberPer100g.`,
+                  error: `Інгредієнт "${item.name}" не знайдено в базі. Повтори виклик create_dish і передай для нього всі 5 макросів: caloriesPer100g, proteinPer100g, fatPer100g, carbsPer100g, fiberPer100g.`,
                 };
               }
             }
@@ -422,12 +428,12 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         items: z.array(
           z.object({
             name: z.string().describe("Назва"),
-            weightGrams: z.number().describe("Вага в грамах"),
-            calories: z.number().optional().describe("Калорії"),
-            protein: z.number().optional().describe("Білки"),
-            carbs: z.number().optional().describe("Вуглеводи"),
-            fat: z.number().optional().describe("Жири"),
-            fiber: z.number().optional().default(0),
+            weightGrams: z.number().min(0).describe("Вага в грамах"),
+            calories: z.number().min(0).describe("Калорії"),
+            protein: z.number().min(0).describe("Білки"),
+            carbs: z.number().min(0).describe("Вуглеводи"),
+            fat: z.number().min(0).describe("Жири"),
+            fiber: z.number().min(0).describe("Клітковина"),
             ingredientId: z.string().optional(),
             recipeId: z.string().optional(),
             imageUrl: z.string().optional().describe("URL фотографії для окремого продукту"),
@@ -441,11 +447,11 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
         items: Array<{
           name: string;
           weightGrams: number;
-          calories?: number;
-          protein?: number;
-          carbs?: number;
-          fat?: number;
-          fiber?: number;
+          calories: number;
+          protein: number;
+          carbs: number;
+          fat: number;
+          fiber: number;
           ingredientId?: string;
           recipeId?: string;
           imageUrl?: string;
@@ -460,11 +466,11 @@ export function getAgentTools(prisma: PrismaClient, userId: string, options?: { 
           const createdEntries = [];
 
           for (const item of args.items) {
-            let calories = item.calories ?? 0;
-            let protein = item.protein ?? 0;
-            let carbs = item.carbs ?? 0;
-            let fat = item.fat ?? 0;
-            let fiber = item.fiber ?? 0;
+            let calories = item.calories;
+            let protein = item.protein;
+            let carbs = item.carbs;
+            let fat = item.fat;
+            let fiber = item.fiber;
             let matchedRecipeId = item.recipeId;
             let matchedIngredientId = item.ingredientId;
 
